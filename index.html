@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RustLab — Engenharia, Memória e Performance em Rust</title>
+    <meta
+      name="description"
+      content="Explore Rust na prática: Memory Visualizer interativo, Rust Playground colaborativo para sala de aula, Rust Battle competitivo e Benchmark Arena com compilação real."
+    />
+    <meta property="og:title" content="RustLab — Engenharia, Memória e Performance em Rust" />
+    <meta
+      property="og:description"
+      content="Explore Rust na prática: Memory Visualizer interativo, Rust Playground colaborativo para sala de aula, Rust Battle competitivo e Benchmark Arena com compilação real."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('rustlab-theme');
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var useDark = saved === 'dark' || (saved !== 'light' && prefersDark);
+          if (useDark) document.documentElement.classList.add('dark');
+          else document.documentElement.classList.remove('dark');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[#F6F6F7] text-[#111318] dark:bg-[#0A0B0D] dark:text-[#F4F4F5] antialiased selection:bg-[#EA580C]/20 selection:text-[#EA580C]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
