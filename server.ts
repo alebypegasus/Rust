@@ -7,6 +7,7 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { WebSocketServer, WebSocket } from 'ws';
+import { GoogleGenAI, Modality, type LiveServerMessage } from '@google/genai';
 import {
   PLAYGROUND_EXAMPLES,
   BATTLE_CHALLENGES,
@@ -27,6 +28,35 @@ const SESSION_SECRET =
   process.env.SESSION_SECRET || crypto.createHash('sha256').update(`rustlab-${PROFESSOR_ACCESS_KEY}`).digest('hex');
 
 const PLAYGROUND_URL = 'https://play.rust-lang.org';
+const GEMINI_LIVE_MODEL = 'gemini-3.8-live';
+const ALLOWED_LIVE_VOICES = new Set(['Zephyr', 'Puck', 'Kore', 'Charon', 'Fenrir']);
+
+function createGeminiClient(): GoogleGenAI | null {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return null;
+  return new GoogleGenAI({
+    apiKey,
+    apiVersion: 'v1beta',
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build',
+      },
+    },
+  });
+}
+
+function formatLiveError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err || '');
+  if (
+    /API key not valid|API_KEY_INVALID|PERMISSION_DENIED|code 1007|401|403/i.test(raw)
+  ) {
+    return 'Chave da API Google Gemini inválida ou sem permissão. Verifique GEMINI_API_KEY em Settings > Secrets.';
+  }
+  if (/429|RESOURCE_EXHAUSTED|quota/i.test(raw)) {
+    return 'Limite de uso da API Google Live atingido momentaneamente. Aguarde alguns segundos e tente novamente.';
+  }
+  return raw || 'Erro na conexão com a narração Google Live.';
+}
 
 // In-memory rate limiter for Rust Playground proxy
 const rateHits = new Map<string, number[]>();
@@ -293,6 +323,14 @@ async function startServer() {
   app.post('/api/professor/logout', (_req: Request, res: Response) => {
     res.clearCookie('rustlab_prof', { path: '/' });
     res.json({ authenticated: false });
+  });
+
+  // Google Gemini Live Narrator readiness check (never exposes secrets)
+  app.get('/api/live/status', (_req: Request, res: Response) => {
+    res.json({
+      configured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+      model: GEMINI_LIVE_MODEL,
+    });
   });
 
   // Official Rust Toolchain Versions
@@ -627,8 +665,243 @@ async function startServer() {
 
   const server = http.createServer(app);
 
-  // WebSocket Server attached to the same HTTP port 3000
-  const wss = new WebSocketServer({ server, path: '/ws' });
+  // WebSocket Servers attached cleanly via single HTTP upgrade router
+  const wss = new WebSocketServer({ noServer: true });
+  const liveWss = new WebSocketServer({ noServer: true });
+
+  server.on('upgrade', (request, socket, head) => {
+    const pathname = new URL(request.url || '/', `http://${request.headers.host || 'localhost'}`).pathname;
+    if (pathname === '/ws') {
+      wss.handleUpgrade(request, socket, head, (ws) => {
+        wss.emit('connection', ws, request);
+      });
+    } else if (pathname === '/ws/live-narrator') {
+      liveWss.handleUpgrade(request, socket, head, (ws) => {
+        liveWss.emit('connection', ws, request);
+      });
+    } else {
+      socket.destroy();
+    }
+  });
+
+  // Google Gemini Live API real-time narration & live Q&A bridge
+  liveWss.on('connection', (clientWs) => {
+    let liveSession: Awaited<ReturnType<GoogleGenAI['live']['connect']>> | null = null;
+    let activeTurnId = 0;
+    let sessionVoice = 'Zephyr';
+
+    const sendJson = (payload: Record<string, unknown>) => {
+      if (clientWs.readyState === WebSocket.OPEN) {
+        clientWs.send(JSON.stringify(payload));
+      }
+    };
+
+    const closeLiveSession = () => {
+      if (liveSession) {
+        try {
+          liveSession.close();
+        } catch {
+          // ignore close race
+        }
+        liveSession = null;
+      }
+    };
+
+    const openLiveSession = async (voiceName: string, turnId: number) => {
+      const ai = createGeminiClient();
+      if (!ai) {
+        sendJson({
+          type: 'live:error',
+          message:
+            'Chave da API do Google Gemini não configurada no servidor (Settings > Secrets).',
+        });
+        return null;
+      }
+
+      const safeVoice = ALLOWED_LIVE_VOICES.has(voiceName) ? voiceName : 'Zephyr';
+      sessionVoice = safeVoice;
+
+      const session = await ai.live.connect({
+        model: GEMINI_LIVE_MODEL,
+        config: {
+          responseModalities: [Modality.AUDIO],
+          outputAudioTranscription: {},
+          inputAudioTranscription: {},
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: safeVoice },
+            },
+          },
+          systemInstruction:
+            'Você é o narrador ao vivo e co-apresentador de um seminário universitário sobre a linguagem de programação Rust para o professor e a turma. Fale sempre em português do Brasil natural, claro, expressivo e didático. Nunca leia sintaxe markdown ou símbolos de formatação. Quando receber o conteúdo de um slide, narre de forma cativante e direta (18 a 30 segundos). Quando receber uma pergunta do professor ou de um aluno, responda de forma precisa, cordial e objetiva em até 20 segundos.',
+        },
+        callbacks: {
+          onopen: () => {
+            if (turnId === activeTurnId) {
+              sendJson({ type: 'live:connected', model: GEMINI_LIVE_MODEL, voiceName: safeVoice });
+            }
+          },
+          onmessage: (message: LiveServerMessage) => {
+            if (turnId !== activeTurnId || clientWs.readyState !== WebSocket.OPEN) return;
+            const serverContent = message.serverContent;
+            if (!serverContent) return;
+
+            for (const part of serverContent.modelTurn?.parts ?? []) {
+              if (part.inlineData?.data) {
+                sendJson({
+                  type: 'live:audio',
+                  data: part.inlineData.data,
+                  turnId,
+                });
+              }
+            }
+
+            if (serverContent.outputTranscription?.text) {
+              sendJson({
+                type: 'live:transcript',
+                text: serverContent.outputTranscription.text,
+                turnId,
+              });
+            }
+
+            if (serverContent.inputTranscription?.text) {
+              sendJson({
+                type: 'live:input_transcript',
+                text: serverContent.inputTranscription.text,
+                turnId,
+              });
+            }
+
+            if (serverContent.interrupted) {
+              sendJson({ type: 'live:interrupted', turnId });
+            }
+
+            if (serverContent.turnComplete) {
+              sendJson({ type: 'live:turn_complete', turnId });
+            }
+          },
+          onerror: (err: unknown) => {
+            if (turnId !== activeTurnId) return;
+            sendJson({ type: 'live:error', message: formatLiveError(err), turnId });
+          },
+          onclose: () => {
+            if (turnId === activeTurnId) {
+              liveSession = null;
+            }
+          },
+        },
+      });
+
+      if (turnId !== activeTurnId) {
+        try {
+          session.close();
+        } catch {
+          // ignore
+        }
+        return null;
+      }
+
+      liveSession = session;
+      return session;
+    };
+
+    clientWs.on('message', async (raw) => {
+      try {
+        const msg = JSON.parse(raw.toString()) as {
+          type?: string;
+          prompt?: string;
+          voiceName?: string;
+          question?: string;
+          slideContext?: string;
+          audio?: string;
+        };
+
+        if (msg.type === 'live:stop') {
+          activeTurnId += 1;
+          closeLiveSession();
+          sendJson({ type: 'live:stopped', turnId: activeTurnId });
+          return;
+        }
+
+        if (msg.type === 'live:narrate') {
+          const prompt = typeof msg.prompt === 'string' ? msg.prompt.trim() : '';
+          if (!prompt) return;
+
+          activeTurnId += 1;
+          const myTurn = activeTurnId;
+          closeLiveSession();
+
+          sendJson({ type: 'live:connecting', turnId: myTurn });
+          const session = await openLiveSession(msg.voiceName || sessionVoice, myTurn);
+          if (!session || myTurn !== activeTurnId) return;
+
+          sendJson({ type: 'live:speaking', turnId: myTurn });
+          session.sendClientContent({
+            turns: [{ role: 'user', parts: [{ text: prompt }] }],
+            turnComplete: true,
+          });
+          return;
+        }
+
+        if (msg.type === 'live:ask_text') {
+          const question = typeof msg.question === 'string' ? msg.question.trim().slice(0, 400) : '';
+          if (!question) return;
+
+          activeTurnId += 1;
+          const myTurn = activeTurnId;
+          closeLiveSession();
+
+          sendJson({ type: 'live:connecting', turnId: myTurn });
+          const session = await openLiveSession(msg.voiceName || sessionVoice, myTurn);
+          if (!session || myTurn !== activeTurnId) return;
+
+          const context = typeof msg.slideContext === 'string' ? msg.slideContext.slice(0, 400) : '';
+          const fullPrompt = context
+            ? `Contexto do slide atual da apresentação sobre Rust: ${context}\nPergunta feita durante a apresentação: "${question}". Responda ao vivo de forma clara, amigável e técnica em português do Brasil.`
+            : `Pergunta feita durante a apresentação sobre Rust: "${question}". Responda ao vivo em português do Brasil.`;
+
+          sendJson({ type: 'live:speaking', turnId: myTurn });
+          session.sendClientContent({
+            turns: [{ role: 'user', parts: [{ text: fullPrompt }] }],
+            turnComplete: true,
+          });
+          return;
+        }
+
+        if (msg.type === 'live:start_mic') {
+          activeTurnId += 1;
+          const myTurn = activeTurnId;
+          closeLiveSession();
+
+          sendJson({ type: 'live:connecting', turnId: myTurn });
+          const session = await openLiveSession(msg.voiceName || sessionVoice, myTurn);
+          if (!session || myTurn !== activeTurnId) return;
+
+          sendJson({ type: 'live:mic_ready', turnId: myTurn });
+          return;
+        }
+
+        if (msg.type === 'live:audio_in' && typeof msg.audio === 'string') {
+          if (liveSession) {
+            liveSession.sendRealtimeInput({
+              audio: {
+                data: msg.audio,
+                mimeType: 'audio/pcm;rate=16000',
+              },
+            });
+          }
+          return;
+        }
+      } catch (err) {
+        sendJson({ type: 'live:error', message: formatLiveError(err) });
+      }
+    });
+
+    clientWs.on('close', () => {
+      activeTurnId += 1;
+      closeLiveSession();
+    });
+  });
 
   wss.on('connection', (ws, req) => {
     const isProf = isProfessorReq(req);

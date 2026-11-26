@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { motion } from 'motion/react';
 import {
   Sun1,
   Moon,
@@ -13,21 +14,25 @@ import {
   Flash,
   CommandSquare,
   TickCircle,
+  PresentionChart,
 } from 'iconsax-react';
 import { useClassroom } from '../context/ClassroomContext';
 import { InlineCodeText } from './InlineCodeText';
 
 const ALL_SECTIONS = [
   { id: 'inicio', label: 'Início' },
-  { id: 'apresentacao', label: 'Apresentação' },
+  { id: 'sobre', label: 'Universo' },
+  { id: 'trilha', label: 'Trilha' },
   { id: 'jogos', label: 'Jogos' },
   { id: 'memoria', label: 'Memória' },
   { id: 'playground', label: 'Playground' },
+  { id: 'benchmarks', label: 'Benchmarks' },
   { id: 'ecossistema', label: 'Ecossistema' },
+  { id: 'referencias', label: 'Referências' },
 ];
 
 const PRIMARY_NAV = [
-  { id: 'apresentacao', label: 'Apresentação' },
+  { id: 'sobre', label: 'Universo' },
   { id: 'jogos', label: 'Jogos' },
   { id: 'memoria', label: 'Memória' },
   { id: 'playground', label: 'Playground' },
@@ -72,7 +77,11 @@ const HERO_CODE_LINES = [
   '}',
 ];
 
-export function NavbarAndHero() {
+interface NavbarAndHeroProps {
+  onOpenPresentation?: () => void;
+}
+
+export function NavbarAndHero({ onOpenPresentation }: NavbarAndHeroProps) {
   const { theme, toggleTheme, isProfessor, setProfessorOpen } = useClassroom();
   const [activeSection, setActiveSection] = useState('inicio');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -83,7 +92,10 @@ export function NavbarAndHero() {
   // Scroll spy
   useEffect(() => {
     const onScroll = () => {
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 80) {
+      if (
+        window.scrollY > 240 &&
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 80
+      ) {
         setActiveSection('ecossistema');
         return;
       }
@@ -91,8 +103,11 @@ export function NavbarAndHero() {
       let current = 'inicio';
       for (const sec of ALL_SECTIONS) {
         const el = document.getElementById(sec.id);
-        if (el && el.offsetTop <= scrollPos) {
-          current = sec.id;
+        if (el) {
+          const top = el.getBoundingClientRect().top + window.scrollY;
+          if (top <= scrollPos) {
+            current = sec.id;
+          }
         }
       }
       setActiveSection(current);
@@ -264,7 +279,20 @@ export function NavbarAndHero() {
                 </a>
               ))}
             </nav>
-            <div className="mt-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+            <div className="mt-2 pt-2 border-t border-zinc-200 dark:border-zinc-800 space-y-2">
+              {onOpenPresentation && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenPresentation();
+                  }}
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-xl liquid-surface text-zinc-900 dark:text-zinc-100 text-sm font-semibold"
+                >
+                  <PresentionChart size={16} className="text-[#EA580C]" />
+                  <span>Rever Apresentação Narrada</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -297,9 +325,14 @@ export function NavbarAndHero() {
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
             {/* Left Dominant Copy Column */}
-            <div className="lg:col-span-7 min-w-0 flex flex-col justify-center">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+              className="lg:col-span-7 min-w-0 flex flex-col justify-center"
+            >
               <p className="text-xs sm:text-sm font-medium text-[#C2410C] dark:text-[#FB923C] tracking-wide mb-4">
-                Apresentação Interativa para Aula · Jogos · Playground ao Vivo
+                Sistema Completo RustLab · Estudo · Jogos · Memória · Playground Real
               </p>
 
               <h1 className="font-display font-bold text-3xl sm:text-5xl xl:text-[3.5rem] leading-[1.06] tracking-tight text-zinc-950 dark:text-white text-balance">
@@ -307,25 +340,42 @@ export function NavbarAndHero() {
               </h1>
 
               <p className="mt-6 text-base sm:text-lg text-zinc-600 dark:text-zinc-300 leading-relaxed max-w-2xl">
-                Uma apresentação direta e interativa para ensinar e aprender Rust se divertindo — com slides visuais, jogos rápidos, animações de memória e código rodando na hora.
+                Agora é a vez da turma explorar: leia o guia completo de Rust, jogue na arena de desafios, visualize Stack e Heap passo a passo, compare frameworks e rode código real no compilador.
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-4">
-                <a
-                  href="#apresentacao"
+              <div className="mt-8 flex flex-wrap items-center gap-3.5">
+                <motion.a
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
+                  href="#jogos"
                   className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white font-semibold text-sm transition-colors whitespace-nowrap shrink-0 shadow-lg shadow-[#EA580C]/20"
                 >
-                  <span>Começar Apresentação</span>
+                  <span>Jogar e Praticar</span>
                   <ArrowRight2 size={18} variant="Linear" />
-                </a>
+                </motion.a>
 
-                <a
-                  href="#jogos"
-                  className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl liquid-glass text-zinc-900 dark:text-zinc-100 hover:border-[#EA580C]/50 font-semibold text-sm transition-colors whitespace-nowrap shrink-0"
+                <motion.a
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
+                  href="#playground"
+                  className="inline-flex items-center gap-2.5 px-5 py-3.5 rounded-xl liquid-glass text-zinc-900 dark:text-zinc-100 hover:border-[#EA580C]/50 font-semibold text-sm transition-colors whitespace-nowrap shrink-0"
                 >
                   <Play size={18} variant="Bold" className="text-[#EA580C]" />
-                  <span>Jogar e Aprender</span>
-                </a>
+                  <span>Abrir Playground</span>
+                </motion.a>
+
+                {onOpenPresentation && (
+                  <motion.button
+                    type="button"
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.97 }}
+                    onClick={onOpenPresentation}
+                    className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl liquid-surface text-zinc-800 dark:text-zinc-200 hover:border-[#EA580C]/50 font-semibold text-sm transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <PresentionChart size={18} className="text-[#EA580C]" />
+                    <span>Rever Apresentação</span>
+                  </motion.button>
+                )}
               </div>
 
               {/* Qualitative Engineering Pillars (No invented stats) */}
@@ -358,10 +408,15 @@ export function NavbarAndHero() {
                   </div>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
             {/* Right Interactive Compiler & Visual Showcase Column */}
-            <div className="lg:col-span-5 min-w-0 flex flex-col gap-4 justify-between">
+            <motion.div
+              initial={{ opacity: 0, y: 22 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+              className="lg:col-span-5 min-w-0 flex flex-col gap-4 justify-between"
+            >
               <div className="relative rounded-2xl overflow-hidden border border-zinc-200 dark:border-zinc-800 aspect-[16/9] bg-zinc-900">
                 {!heroImgFailed ? (
                   <img
@@ -450,7 +505,7 @@ export function NavbarAndHero() {
                   </div>
                 </div>
               </div>
-            </div>
+            </motion.div>
           </div>
         </div>
       </section>

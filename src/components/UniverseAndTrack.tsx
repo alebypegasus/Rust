@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   Book1,
   ArrowDown2,
@@ -91,7 +92,12 @@ export function UniverseAndTrack() {
           {/* Evolution Timeline */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-14">
             {RUST_TIMELINE.map((item) => (
-              <div key={item.year} className="liquid-surface rounded-2xl p-5 flex flex-col justify-between">
+              <motion.div
+                key={item.year}
+                whileHover={{ y: -4 }}
+                transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+                className="liquid-surface rounded-2xl p-5 flex flex-col justify-between hover:border-[#EA580C]/40 transition-colors"
+              >
                 <div>
                   <span className="font-mono text-sm font-semibold text-[#C2410C] dark:text-[#FB923C] tabular-nums">
                     {item.year}
@@ -103,7 +109,7 @@ export function UniverseAndTrack() {
                     {item.description}
                   </p>
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
 
@@ -140,38 +146,48 @@ export function UniverseAndTrack() {
                     </span>
                   </button>
 
-                  {isOpen && (
-                    <div className="px-6 pb-6 pt-2 border-t border-zinc-200/70 dark:border-white/8 space-y-4">
-                      <ul className="space-y-2">
-                        {concept.details.map((d) => (
-                          <li key={d} className="flex items-start gap-2.5 text-sm text-zinc-700 dark:text-zinc-300">
-                            <TickCircle size={16} className="text-[#EA580C] shrink-0 mt-0.5" variant="Bold" />
-                            <span>{d}</span>
-                          </li>
-                        ))}
-                      </ul>
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                        className="overflow-hidden"
+                      >
+                        <div className="px-6 pb-6 pt-2 border-t border-zinc-200/70 dark:border-white/8 space-y-4">
+                          <ul className="space-y-2">
+                            {concept.details.map((d) => (
+                              <li key={d} className="flex items-start gap-2.5 text-sm text-zinc-700 dark:text-zinc-300">
+                                <TickCircle size={16} className="text-[#EA580C] shrink-0 mt-0.5" variant="Bold" />
+                                <span>{d}</span>
+                              </li>
+                            ))}
+                          </ul>
 
-                      {/* Conceptual Flow Diagram */}
-                      <div className="flex flex-wrap items-center gap-2 pt-1">
-                        {concept.diagramNodes.map((node, idx) => (
-                          <React.Fragment key={node}>
-                            <span className="px-3 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-mono text-zinc-800 dark:text-zinc-200">
-                              {node}
-                            </span>
-                            {idx < concept.diagramNodes.length - 1 && (
-                              <span aria-hidden="true" className="text-[#EA580C] font-mono text-xs">
-                                →
-                              </span>
-                            )}
-                          </React.Fragment>
-                        ))}
-                      </div>
+                          {/* Conceptual Flow Diagram */}
+                          <div className="flex flex-wrap items-center gap-2 pt-1">
+                            {concept.diagramNodes.map((node, idx) => (
+                              <React.Fragment key={node}>
+                                <span className="px-3 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-mono text-zinc-800 dark:text-zinc-200">
+                                  {node}
+                                </span>
+                                {idx < concept.diagramNodes.length - 1 && (
+                                  <span aria-hidden="true" className="text-[#EA580C] font-mono text-xs">
+                                    →
+                                  </span>
+                                )}
+                              </React.Fragment>
+                            ))}
+                          </div>
 
-                      <pre className="p-4 rounded-xl bg-[#111318] text-zinc-200 font-mono text-xs overflow-x-auto leading-relaxed">
-                        <code>{concept.codeSnippet}</code>
-                      </pre>
-                    </div>
-                  )}
+                          <pre className="p-4 rounded-xl bg-[#111318] text-zinc-200 font-mono text-xs overflow-x-auto leading-relaxed">
+                            <code>{concept.codeSnippet}</code>
+                          </pre>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               );
             })}
@@ -213,20 +229,30 @@ export function UniverseAndTrack() {
               </div>
 
               <div className="flex items-center gap-1 p-1 rounded-xl liquid-surface max-w-full overflow-x-auto rust-scroll">
-                {LEVELS.map((lvl) => (
-                  <button
-                    key={lvl}
-                    type="button"
-                    onClick={() => setLevelFilter(lvl)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
-                      levelFilter === lvl
-                        ? 'bg-[#EA580C] text-white'
-                        : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white'
-                    }`}
-                  >
-                    {lvl}
-                  </button>
-                ))}
+                {LEVELS.map((lvl) => {
+                  const isActive = levelFilter === lvl;
+                  return (
+                    <button
+                      key={lvl}
+                      type="button"
+                      onClick={() => setLevelFilter(lvl)}
+                      className={`relative px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                        isActive
+                          ? 'text-white'
+                          : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white'
+                      }`}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="track-level-pill"
+                          transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                          className="absolute inset-0 rounded-lg bg-[#EA580C]"
+                        />
+                      )}
+                      <span className="relative z-10">{lvl}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>

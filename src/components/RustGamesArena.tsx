@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   Game,
   Cup,
@@ -133,12 +134,24 @@ export function RustGamesArena() {
 
           {/* Live Scoreboard */}
           <div className="liquid-glass rounded-2xl px-4 py-2.5 flex flex-wrap items-center gap-4 text-xs shrink-0">
-            <div className="flex items-center gap-1.5 font-mono font-bold text-[#C2410C] dark:text-[#FB923C] tabular-nums">
+            <motion.div
+              key={`xp-${xp}`}
+              initial={{ scale: 1.18 }}
+              animate={{ scale: 1 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 22 }}
+              className="flex items-center gap-1.5 font-mono font-bold text-[#C2410C] dark:text-[#FB923C] tabular-nums"
+            >
               <Cup size={16} variant="Bold" />
               <span>{xp} XP</span>
-            </div>
+            </motion.div>
             <span className="text-zinc-300 dark:text-zinc-700" aria-hidden="true">|</span>
-            <div className="flex items-center gap-1.5 font-mono font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums">
+            <motion.div
+              key={`streak-${streak}`}
+              initial={{ scale: streak > 0 ? 1.15 : 1 }}
+              animate={{ scale: 1 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 22 }}
+              className="flex items-center gap-1.5 font-mono font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums"
+            >
               <Flash size={15} variant="Bold" className="text-amber-500" />
               <span>Sequência: {streak}x</span>
               {bestStreak > 1 && (
@@ -146,7 +159,7 @@ export function RustGamesArena() {
                   (melhor {bestStreak}x)
                 </span>
               )}
-            </div>
+            </motion.div>
             <span className="text-zinc-300 dark:text-zinc-700" aria-hidden="true">|</span>
             <div className="font-mono text-zinc-700 dark:text-zinc-300 tabular-nums">
               Acertos: {correctCount}/{totalPlayed}
@@ -178,28 +191,44 @@ export function RustGamesArena() {
               ['output', '3. Qual é a Saída?'],
               ['battle', '4. Batalha em Turma (Ao Vivo)'],
             ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === id}
-              onClick={() => setActiveTab(id)}
-              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 ${
-                activeTab === id
-                  ? 'bg-[#EA580C] text-white'
-                  : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-900/5 dark:hover:bg-white/8'
-              }`}
-            >
-              <Game size={15} variant={activeTab === id ? 'Bold' : 'Linear'} />
-              <span>{label}</span>
-            </button>
-          ))}
+          ).map(([id, label]) => {
+            const isActive = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveTab(id)}
+                className={`relative px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 ${
+                  isActive
+                    ? 'text-white'
+                    : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-900/5 dark:hover:bg-white/8'
+                }`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="game-tab-pill"
+                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                    className="absolute inset-0 rounded-xl bg-[#EA580C]"
+                  />
+                )}
+                <Game size={15} variant={isActive ? 'Bold' : 'Linear'} className="relative z-10" />
+                <span className="relative z-10">{label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* GAME 1: COMPILA OU DÁ ERRO? */}
         {activeTab === 'compile' && (
-          <div className="liquid-glass rounded-3xl p-6 sm:p-8">
+          <motion.div
+            key={`compile-${compileIdx}`}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 28 }}
+            className="liquid-glass rounded-3xl p-6 sm:p-8"
+          >
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               <div className="lg:col-span-7 min-w-0 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
@@ -266,14 +295,19 @@ export function RustGamesArena() {
                   </div>
                 </div>
 
-                {compileChoice !== null && (
-                  <div
-                    className={`p-4 rounded-2xl border space-y-3 ${
-                      compileChoice === compileRound.compiles
-                        ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-950 dark:text-emerald-100'
-                        : 'bg-amber-500/10 border-amber-500/35 text-amber-950 dark:text-amber-100'
-                    }`}
-                  >
+                <AnimatePresence>
+                  {compileChoice !== null && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+                      className={`p-4 rounded-2xl border space-y-3 ${
+                        compileChoice === compileRound.compiles
+                          ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-950 dark:text-emerald-100'
+                          : 'bg-amber-500/10 border-amber-500/35 text-amber-950 dark:text-amber-100'
+                      }`}
+                    >
                     <div className="flex items-center gap-2 text-sm font-bold">
                       {compileChoice === compileRound.compiles ? (
                         <TickCircle size={18} variant="Bold" className="text-emerald-500" />
@@ -312,16 +346,23 @@ export function RustGamesArena() {
                         <ArrowRight2 size={14} />
                       </button>
                     </div>
-                  </div>
-                )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             </div>
-          </div>
+          </motion.div>
         )}
 
         {/* GAME 2: SALVE O CÓDIGO! (TOKEN PUZZLE) */}
         {activeTab === 'puzzle' && (
-          <div className="liquid-glass rounded-3xl p-6 sm:p-8">
+          <motion.div
+            key={`puzzle-${puzzleIdx}`}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 28 }}
+            className="liquid-glass rounded-3xl p-6 sm:p-8"
+          >
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               <div className="lg:col-span-7 min-w-0 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
@@ -392,55 +433,67 @@ export function RustGamesArena() {
                   })}
                 </div>
 
-                {pickedToken !== null && (
-                  <div
-                    className={`p-4 rounded-2xl border space-y-3 ${
-                      pickedToken === puzzleRound.correctOption
-                        ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-950 dark:text-emerald-100'
-                        : 'bg-amber-500/10 border-amber-500/35 text-amber-950 dark:text-amber-100'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 text-sm font-bold">
-                      <MagicStar size={17} variant="Bold" className="text-[#EA580C]" />
-                      <span>
-                        {pickedToken === puzzleRound.correctOption
-                          ? 'Código salvo! +25 XP'
-                          : `A peça certa era "${puzzleRound.correctOption.trim()}"`}
-                      </span>
-                    </div>
-                    <p className="text-xs sm:text-sm leading-relaxed">
-                      <InlineCodeText text={puzzleRound.explanation} />
-                    </p>
+                <AnimatePresence>
+                  {pickedToken !== null && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+                      className={`p-4 rounded-2xl border space-y-3 ${
+                        pickedToken === puzzleRound.correctOption
+                          ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-950 dark:text-emerald-100'
+                          : 'bg-amber-500/10 border-amber-500/35 text-amber-950 dark:text-amber-100'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 text-sm font-bold">
+                        <MagicStar size={17} variant="Bold" className="text-[#EA580C]" />
+                        <span>
+                          {pickedToken === puzzleRound.correctOption
+                            ? 'Código salvo! +25 XP'
+                            : `A peça certa era "${puzzleRound.correctOption.trim()}"`}
+                        </span>
+                      </div>
+                      <p className="text-xs sm:text-sm leading-relaxed">
+                        <InlineCodeText text={puzzleRound.explanation} />
+                      </p>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => loadCodeInPlayground(puzzleRound.fullCode, puzzleRound.title)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl liquid-surface text-xs font-semibold text-zinc-900 dark:text-zinc-100"
-                      >
-                        <Play size={13} variant="Bold" className="text-[#EA580C]" />
-                        <span>Testar Completo</span>
-                      </button>
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => loadCodeInPlayground(puzzleRound.fullCode, puzzleRound.title)}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl liquid-surface text-xs font-semibold text-zinc-900 dark:text-zinc-100"
+                        >
+                          <Play size={13} variant="Bold" className="text-[#EA580C]" />
+                          <span>Testar Completo</span>
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={handleNextPuzzle}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold"
-                      >
-                        <span>Próximo Puzzle</span>
-                        <ArrowRight2 size={14} />
-                      </button>
-                    </div>
-                  </div>
-                )}
+                        <button
+                          type="button"
+                          onClick={handleNextPuzzle}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold"
+                        >
+                          <span>Próximo Puzzle</span>
+                          <ArrowRight2 size={14} />
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             </div>
-          </div>
+          </motion.div>
         )}
 
         {/* GAME 3: QUAL É A SAÍDA? */}
         {activeTab === 'output' && (
-          <div className="liquid-glass rounded-3xl p-6 sm:p-8">
+          <motion.div
+            key={`output-${outputIdx}`}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 28 }}
+            className="liquid-glass rounded-3xl p-6 sm:p-8"
+          >
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               <div className="lg:col-span-6 min-w-0 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
@@ -497,40 +550,46 @@ export function RustGamesArena() {
                   })}
                 </div>
 
-                {pickedOutputIdx !== null && (
-                  <div
-                    className={`p-4 rounded-2xl border space-y-3 ${
-                      pickedOutputIdx === outputRound.correctIndex
-                        ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-950 dark:text-emerald-100'
-                        : 'bg-amber-500/10 border-amber-500/35 text-amber-950 dark:text-amber-100'
-                    }`}
-                  >
-                    <p className="text-xs sm:text-sm leading-relaxed">
-                      <InlineCodeText text={outputRound.explanation} />
-                    </p>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => loadCodeInPlayground(outputRound.code, outputRound.title)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl liquid-surface text-xs font-semibold text-zinc-900 dark:text-zinc-100"
-                      >
-                        <Play size={13} variant="Bold" className="text-[#EA580C]" />
-                        <span>Rodar de verdade</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleNextOutput}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold"
-                      >
-                        <span>Próximo Desafio</span>
-                        <ArrowRight2 size={14} />
-                      </button>
-                    </div>
-                  </div>
-                )}
+                <AnimatePresence>
+                  {pickedOutputIdx !== null && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+                      className={`p-4 rounded-2xl border space-y-3 ${
+                        pickedOutputIdx === outputRound.correctIndex
+                          ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-950 dark:text-emerald-100'
+                          : 'bg-amber-500/10 border-amber-500/35 text-amber-950 dark:text-amber-100'
+                      }`}
+                    >
+                      <p className="text-xs sm:text-sm leading-relaxed">
+                        <InlineCodeText text={outputRound.explanation} />
+                      </p>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => loadCodeInPlayground(outputRound.code, outputRound.title)}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl liquid-surface text-xs font-semibold text-zinc-900 dark:text-zinc-100"
+                        >
+                          <Play size={13} variant="Bold" className="text-[#EA580C]" />
+                          <span>Rodar de verdade</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleNextOutput}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold"
+                        >
+                          <span>Próximo Desafio</span>
+                          <ArrowRight2 size={14} />
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             </div>
-          </div>
+          </motion.div>
         )}
 
         {/* GAME 4: RUST BATTLE AO VIVO */}

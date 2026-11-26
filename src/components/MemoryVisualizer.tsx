@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   Play,
   Pause,
@@ -332,28 +333,35 @@ export function MemoryVisualizer() {
                   </p>
                 ) : (
                   <div className="space-y-2.5">
-                    {currentStep.stack.map((slot) => {
-                      const meta = getStatusMeta(slot.status);
-                      return (
-                        <div
-                          key={slot.id}
-                          className={`rounded-xl border p-3 transition-all duration-200 ${meta.ring}`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className={`font-mono text-xs font-bold ${meta.text}`}>
-                              {slot.mutable ? 'mut ' : ''}
-                              {slot.name}: {slot.typeName}
-                            </span>
-                            <span className="text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
-                              {meta.label}
-                            </span>
-                          </div>
-                          <p className="font-mono text-[11px] text-zinc-600 dark:text-zinc-300 mt-1.5">
-                            {slot.valueSummary}
-                          </p>
-                        </div>
-                      );
-                    })}
+                    <AnimatePresence mode="popLayout">
+                      {currentStep.stack.map((slot) => {
+                        const meta = getStatusMeta(slot.status);
+                        return (
+                          <motion.div
+                            key={slot.id}
+                            layout
+                            initial={{ opacity: 0, y: 10, scale: 0.96 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.94 }}
+                            transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+                            className={`rounded-xl border p-3 transition-colors duration-200 ${meta.ring}`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className={`font-mono text-xs font-bold ${meta.text}`}>
+                                {slot.mutable ? 'mut ' : ''}
+                                {slot.name}: {slot.typeName}
+                              </span>
+                              <span className="text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+                                {meta.label}
+                              </span>
+                            </div>
+                            <p className="font-mono text-[11px] text-zinc-600 dark:text-zinc-300 mt-1.5">
+                              {slot.valueSummary}
+                            </p>
+                          </motion.div>
+                        );
+                      })}
+                    </AnimatePresence>
                   </div>
                 )}
               </div>
@@ -373,36 +381,43 @@ export function MemoryVisualizer() {
                   </p>
                 ) : (
                   <div className="space-y-2.5">
-                    {currentStep.heap.map((blk) => (
-                      <div
-                        key={blk.id}
-                        className={`rounded-xl border p-3 transition-all duration-200 ${
-                          blk.alive
-                            ? 'border-[#EA580C]/45 bg-[#EA580C]/8'
-                            : 'border-zinc-300 dark:border-zinc-800 bg-zinc-200/40 dark:bg-zinc-900/40 opacity-55'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-100">
-                            {blk.address} · {blk.typeName}
-                          </span>
-                          <span
-                            className={`text-[11px] font-semibold ${
-                              blk.alive ? 'text-[#C2410C] dark:text-[#FB923C]' : 'text-zinc-500'
-                            }`}
-                          >
-                            {blk.alive ? `Dono: ${blk.ownerName}` : 'Desalocado'}
-                          </span>
-                        </div>
-                        <div className="mt-2 font-mono text-xs px-2.5 py-1.5 rounded-lg bg-white/80 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800">
-                          {blk.content}
-                        </div>
-                        <div className="mt-1.5 flex items-center justify-between text-[11px] font-mono text-zinc-500 tabular-nums">
-                          <span>len: {blk.length}</span>
-                          <span>cap: {blk.capacity}</span>
-                        </div>
-                      </div>
-                    ))}
+                    <AnimatePresence mode="popLayout">
+                      {currentStep.heap.map((blk) => (
+                        <motion.div
+                          key={blk.id}
+                          layout
+                          initial={{ opacity: 0, scale: 0.95 }}
+                          animate={{ opacity: blk.alive ? 1 : 0.55, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.92 }}
+                          transition={{ type: 'spring', stiffness: 300, damping: 26 }}
+                          className={`rounded-xl border p-3 transition-colors duration-200 ${
+                            blk.alive
+                              ? 'border-[#EA580C]/45 bg-[#EA580C]/8'
+                              : 'border-zinc-300 dark:border-zinc-800 bg-zinc-200/40 dark:bg-zinc-900/40'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-100">
+                              {blk.address} · {blk.typeName}
+                            </span>
+                            <span
+                              className={`text-[11px] font-semibold ${
+                                blk.alive ? 'text-[#C2410C] dark:text-[#FB923C]' : 'text-zinc-500'
+                              }`}
+                            >
+                              {blk.alive ? `Dono: ${blk.ownerName}` : 'Desalocado'}
+                            </span>
+                          </div>
+                          <div className="mt-2 font-mono text-xs px-2.5 py-1.5 rounded-lg bg-white/80 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800">
+                            {blk.content}
+                          </div>
+                          <div className="mt-1.5 flex items-center justify-between text-[11px] font-mono text-zinc-500 tabular-nums">
+                            <span>len: {blk.length}</span>
+                            <span>cap: {blk.capacity}</span>
+                          </div>
+                        </motion.div>
+                      ))}
+                    </AnimatePresence>
                   </div>
                 )}
               </div>
@@ -420,8 +435,11 @@ export function MemoryVisualizer() {
               ) : (
                 <div className="space-y-1.5">
                   {currentStep.relations.map((rel) => (
-                    <div
+                    <motion.div
                       key={rel.id}
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ type: 'spring', stiffness: 320, damping: 24 }}
                       className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs font-mono ${
                         rel.conflict
                           ? 'bg-red-500/15 text-red-700 dark:text-red-300 border border-red-500/40'
@@ -436,7 +454,7 @@ export function MemoryVisualizer() {
                         {rel.fromVar} ───▶ {rel.toVar}
                       </span>
                       <span className="font-sans font-semibold">{rel.label}</span>
-                    </div>
+                    </motion.div>
                   ))}
                 </div>
               )}

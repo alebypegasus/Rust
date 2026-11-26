@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { motion } from 'motion/react';
 import {
   Layer,
   Chart21,
@@ -126,22 +127,32 @@ export function EcosystemComparer() {
           aria-label="Categorias do ecossistema Rust"
           className="flex flex-wrap gap-1.5 p-1.5 rounded-2xl liquid-surface mb-6 max-w-full"
         >
-          {ECOSYSTEM_CATEGORIES.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              role="tab"
-              aria-selected={ecoCatId === cat.id}
-              onClick={() => setEcoCatId(cat.id)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                ecoCatId === cat.id
-                  ? 'bg-[#EA580C] text-white'
-                  : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-900/5 dark:hover:bg-white/8'
-              }`}
-            >
-              {cat.label}
-            </button>
-          ))}
+          {ECOSYSTEM_CATEGORIES.map((cat) => {
+            const isActive = ecoCatId === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setEcoCatId(cat.id)}
+                className={`relative px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                  isActive
+                    ? 'text-white'
+                    : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-900/5 dark:hover:bg-white/8'
+                }`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="eco-cat-pill"
+                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                    className="absolute inset-0 rounded-xl bg-[#EA580C]"
+                  />
+                )}
+                <span className="relative z-10">{cat.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Category Summary + Crate Pin Bar */}
@@ -343,9 +354,12 @@ export function EcosystemComparer() {
                             {item.name}
                           </span>
                           <div className="flex-1 h-2.5 rounded-full bg-zinc-200/80 dark:bg-zinc-800 overflow-hidden">
-                            <div
-                              className={`h-full rounded-full transition-all duration-500 ${series.bgClass}`}
-                              style={{ width: `${val}%` }}
+                            <motion.div
+                              initial={{ scaleX: 0 }}
+                              animate={{ scaleX: val / 100 }}
+                              transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                              style={{ transformOrigin: '0% 50%' }}
+                              className={`h-full w-full rounded-full ${series.bgClass}`}
                             />
                           </div>
                           <span className="w-10 text-right font-mono font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums shrink-0">

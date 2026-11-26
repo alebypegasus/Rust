@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion } from 'motion/react';
 import {
   Activity,
   Chart21,
@@ -329,9 +330,12 @@ export function BenchmarkArena() {
                           </span>
                         </div>
                         <div className="h-3 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
-                          <div
-                            className="h-full rounded-full bg-[#EA580C] transition-all duration-500"
-                            style={{ width: `${medianPct}%` }}
+                          <motion.div
+                            initial={{ scaleX: 0 }}
+                            animate={{ scaleX: medianPct / 100 }}
+                            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                            style={{ transformOrigin: '0% 50%' }}
+                            className="h-full w-full rounded-full bg-[#EA580C]"
                           />
                         </div>
 
@@ -340,9 +344,12 @@ export function BenchmarkArena() {
                           <span className="tabular-nums">{res.compileAndRunMs} ms</span>
                         </div>
                         <div className="h-2 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
-                          <div
-                            className="h-full rounded-full bg-zinc-500 dark:bg-zinc-400 transition-all duration-500"
-                            style={{ width: `${compilePct}%` }}
+                          <motion.div
+                            initial={{ scaleX: 0 }}
+                            animate={{ scaleX: compilePct / 100 }}
+                            transition={{ duration: 0.6, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+                            style={{ transformOrigin: '0% 50%' }}
+                            className="h-full w-full rounded-full bg-zinc-500 dark:bg-zinc-400"
                           />
                         </div>
                       </div>

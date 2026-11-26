@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   Diagram,
   Book1,
@@ -83,7 +84,15 @@ export function EcosystemDemosChallenges() {
             </div>
 
             {/* 5-part Demo Panel */}
-            <div className="lg:col-span-8 min-w-0 liquid-glass rounded-2xl p-5 sm:p-6 space-y-6">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeDemo.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                className="lg:col-span-8 min-w-0 liquid-glass rounded-2xl p-5 sm:p-6 space-y-6"
+              >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <span className="text-xs font-semibold text-[#C2410C] dark:text-[#FB923C]">
@@ -173,7 +182,8 @@ export function EcosystemDemosChallenges() {
                   </p>
                 </div>
               </div>
-            </div>
+              </motion.div>
+            </AnimatePresence>
           </div>
         </div>
       </section>
@@ -198,20 +208,28 @@ export function EcosystemDemosChallenges() {
             </div>
 
             <div className="flex items-center gap-1 p-1 rounded-xl liquid-surface self-start max-w-full overflow-x-auto rust-scroll">
-              {['Todos', 'Iniciante', 'Intermediário', 'Avançado', 'Especialista'].map((lvl) => (
-                <button
-                  key={lvl}
-                  type="button"
-                  onClick={() => setLevelFilter(lvl)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 ${
-                    levelFilter === lvl
-                      ? 'bg-[#EA580C] text-white font-semibold'
-                      : 'text-zinc-600 dark:text-zinc-300'
-                  }`}
-                >
-                  {lvl}
-                </button>
-              ))}
+              {['Todos', 'Iniciante', 'Intermediário', 'Avançado', 'Especialista'].map((lvl) => {
+                const isActive = levelFilter === lvl;
+                return (
+                  <button
+                    key={lvl}
+                    type="button"
+                    onClick={() => setLevelFilter(lvl)}
+                    className={`relative px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                      isActive ? 'text-white font-semibold' : 'text-zinc-600 dark:text-zinc-300'
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="quiz-level-pill"
+                        transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                        className="absolute inset-0 rounded-lg bg-[#EA580C]"
+                      />
+                    )}
+                    <span className="relative z-10">{lvl}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
