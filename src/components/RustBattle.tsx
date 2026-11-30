@@ -699,7 +699,7 @@ export function RustBattle({ embedded = false }: { embedded?: boolean }) {
 
   return (
     <section className="py-16 lg:py-20 border-t border-zinc-200/80 dark:border-zinc-800/80">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">{arenaContent}</div>
+      <div className="rust-container">{arenaContent}</div>
     </section>
   );
 }

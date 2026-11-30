@@ -1,6 +1,6 @@
 {
   "name": "RustLab — Engenharia, Memória e Performance em Rust",
   "description": "Landing page interativa dedicada exclusivamente à linguagem Rust: Memory Visualizer, Playground da Turma em tempo real, Rust Battle e Benchmark Arena.",
-  "requestFramePermissions": [],
+  "requestFramePermissions": ["microphone"],
   "majorCapabilities": []
 }

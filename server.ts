@@ -28,34 +28,70 @@ const SESSION_SECRET =
   process.env.SESSION_SECRET || crypto.createHash('sha256').update(`rustlab-${PROFESSOR_ACCESS_KEY}`).digest('hex');
 
 const PLAYGROUND_URL = 'https://play.rust-lang.org';
-const GEMINI_LIVE_MODEL = 'gemini-3.8-live';
+const GEMINI_LIVE_MODEL = process.env.GEMINI_LIVE_MODEL?.trim() || 'gemini-3.8-live';
 const ALLOWED_LIVE_VOICES = new Set(['Zephyr', 'Puck', 'Kore', 'Charon', 'Fenrir']);
+const LIVE_CONNECT_TIMEOUT_MS = 15_000;
+
+function getGeminiApiKey(): string {
+  return process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim() || '';
+}
 
 function createGeminiClient(): GoogleGenAI | null {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const apiKey = getGeminiApiKey();
   if (!apiKey) return null;
   return new GoogleGenAI({
     apiKey,
     apiVersion: 'v1beta',
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
   });
 }
 
+function extractLiveErrorRaw(err: unknown): string {
+  if (!err) return '';
+  if (typeof err === 'string') return err;
+  if (err instanceof Error) return err.message;
+  if (typeof err === 'object') {
+    const rec = err as Record<string, unknown>;
+    const parts: string[] = [];
+    if (typeof rec.reason === 'string' && rec.reason.trim()) parts.push(rec.reason.trim());
+    if (typeof rec.message === 'string' && rec.message.trim()) parts.push(rec.message.trim());
+    if (rec.error instanceof Error && rec.error.message) {
+      parts.push(rec.error.message);
+    } else if (typeof rec.error === 'object' && rec.error !== null) {
+      const innerMsg = (rec.error as Record<string, unknown>).message;
+      if (typeof innerMsg === 'string' && innerMsg.trim()) parts.push(innerMsg.trim());
+    }
+    if (typeof rec.code === 'number') parts.push(`code ${rec.code}`);
+    if (parts.length > 0) return parts.join(' — ');
+  }
+  return String(err);
+}
+
 function formatLiveError(err: unknown): string {
-  const raw = err instanceof Error ? err.message : String(err || '');
-  if (
-    /API key not valid|API_KEY_INVALID|PERMISSION_DENIED|code 1007|401|403/i.test(raw)
-  ) {
-    return 'Chave da API Google Gemini inválida ou sem permissão. Verifique GEMINI_API_KEY em Settings > Secrets.';
+  const raw = extractLiveErrorRaw(err);
+  if (/API key not valid|API_KEY_INVALID|PERMISSION_DENIED|UNAUTHENTICATED|401|403/i.test(raw)) {
+    return 'Chave da API Google Gemini inválida ou sem permissão. Verifique GEMINI_API_KEY no arquivo .env.';
+  }
+  if (/not found|NOT_FOUND|code 1008|model.*not.*supported/i.test(raw)) {
+    return `Modelo Gemini Live (${GEMINI_LIVE_MODEL}) indisponível para esta chave. Verifique GEMINI_LIVE_MODEL no .env.`;
+  }
+  if (/code 1007|INVALID_ARGUMENT/i.test(raw)) {
+    return `Parâmetro recusado pela API Google Live (${raw}).`;
   }
   if (/429|RESOURCE_EXHAUSTED|quota/i.test(raw)) {
     return 'Limite de uso da API Google Live atingido momentaneamente. Aguarde alguns segundos e tente novamente.';
   }
+  if (/timeout|tempo esgotado/i.test(raw)) {
+    return 'Tempo esgotado ao conectar ao Google Gemini Live. Verifique sua conexão e tente novamente.';
+  }
   return raw || 'Erro na conexão com a narração Google Live.';
+}
+
+function parsePcmSampleRate(mimeType: string | undefined, fallback = 24000): number {
+  if (!mimeType) return fallback;
+  const match = mimeType.match(/rate=(\d+)/i);
+  if (!match) return fallback;
+  const parsed = Number(match[1]);
+  return Number.isFinite(parsed) && parsed >= 8000 && parsed <= 96000 ? parsed : fallback;
 }
 
 // In-memory rate limiter for Rust Playground proxy
@@ -328,7 +364,7 @@ async function startServer() {
   // Google Gemini Live Narrator readiness check (never exposes secrets)
   app.get('/api/live/status', (_req: Request, res: Response) => {
     res.json({
-      configured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+      configured: Boolean(getGeminiApiKey()),
       model: GEMINI_LIVE_MODEL,
     });
   });
@@ -686,9 +722,11 @@ async function startServer() {
 
   // Google Gemini Live API real-time narration & live Q&A bridge
   liveWss.on('connection', (clientWs) => {
-    let liveSession: Awaited<ReturnType<GoogleGenAI['live']['connect']>> | null = null;
+    type LiveSessionHandle = Awaited<ReturnType<GoogleGenAI['live']['connect']>>;
+    let liveSession: LiveSessionHandle | null = null;
     let activeTurnId = 0;
     let sessionVoice = 'Zephyr';
+    const intentionalCloseSessions = new WeakSet<LiveSessionHandle>();
 
     const sendJson = (payload: Record<string, unknown>) => {
       if (clientWs.readyState === WebSocket.OPEN) {
@@ -696,32 +734,73 @@ async function startServer() {
       }
     };
 
-    const closeLiveSession = () => {
-      if (liveSession) {
-        try {
-          liveSession.close();
-        } catch {
-          // ignore close race
-        }
+    const closeLiveSession = (target?: LiveSessionHandle | null) => {
+      const sessionToClose = target ?? liveSession;
+      if (!sessionToClose) return;
+      intentionalCloseSessions.add(sessionToClose);
+      if (sessionToClose === liveSession) {
         liveSession = null;
+      }
+      try {
+        sessionToClose.close();
+      } catch {
+        // ignore close race
       }
     };
 
-    const openLiveSession = async (voiceName: string, turnId: number) => {
+    const allocateTurnId = (requestedTurnId?: unknown): number => {
+      if (
+        typeof requestedTurnId === 'number' &&
+        Number.isInteger(requestedTurnId) &&
+        requestedTurnId > activeTurnId
+      ) {
+        activeTurnId = requestedTurnId;
+      } else {
+        activeTurnId += 1;
+      }
+      return activeTurnId;
+    };
+
+    const openLiveSession = async (
+      voiceName: string,
+      turnId: number,
+      opts: { mode: 'slide' | 'qa' | 'mic'; slideContext?: string; audienceLevel?: 'beginner' | 'advanced' }
+    ): Promise<LiveSessionHandle | null> => {
       const ai = createGeminiClient();
       if (!ai) {
-        sendJson({
-          type: 'live:error',
-          message:
-            'Chave da API do Google Gemini não configurada no servidor (Settings > Secrets).',
-        });
+        if (turnId === activeTurnId) {
+          sendJson({
+            type: 'live:error',
+            message:
+              'Chave da API do Google Gemini não configurada no servidor. Defina GEMINI_API_KEY no arquivo .env.',
+            turnId,
+          });
+        }
         return null;
       }
 
       const safeVoice = ALLOWED_LIVE_VOICES.has(voiceName) ? voiceName : 'Zephyr';
       sessionVoice = safeVoice;
 
-      const session = await ai.live.connect({
+      let turnCompleted = false;
+      let receivedAudio = false;
+      let sessionClosed = false;
+      let connectTimedOut = false;
+      let sessionRef: LiveSessionHandle | null = null;
+
+      const levelTone =
+        opts.audienceLevel === 'advanced'
+          ? 'Nível do público selecionado: AVANÇADO (engenheiros e desenvolvedores). Seja rigoroso tecnicamente ao explicar compilador (MIR/LLVM), layout de memória, latência p99, concorrência e trade-offs.'
+          : 'Nível do público selecionado: SIMPLES (iniciantes e leigos em programação). Explique com linguagem super clara, calorosa e analogias do cotidiano, sem assumir conhecimento prévio.';
+
+      const baseInstruction = `Você é o narrador ao vivo e co-apresentador de um seminário universitário sobre a linguagem de programação Rust para o professor e a turma. Fale sempre em português do Brasil natural, claro, expressivo e didático. Nunca leia sintaxe markdown ou símbolos de formatação. ${levelTone} Quando receber o conteúdo de um slide, narre de forma cativante e direta (18 a 30 segundos). Quando receber uma pergunta do professor ou de um aluno, responda de forma precisa, cordial e objetiva em até 20 segundos.`;
+      const systemInstruction =
+        opts.mode === 'mic' && opts.slideContext
+          ? `${baseInstruction}\nContexto do slide exibido neste momento: ${opts.slideContext}`
+          : baseInstruction;
+
+      let timeoutId: ReturnType<typeof setTimeout> | null = null;
+      const connectPromise = ai.live.connect({
         model: GEMINI_LIVE_MODEL,
         config: {
           responseModalities: [Modality.AUDIO],
@@ -732,25 +811,46 @@ async function startServer() {
               prebuiltVoiceConfig: { voiceName: safeVoice },
             },
           },
-          systemInstruction:
-            'Você é o narrador ao vivo e co-apresentador de um seminário universitário sobre a linguagem de programação Rust para o professor e a turma. Fale sempre em português do Brasil natural, claro, expressivo e didático. Nunca leia sintaxe markdown ou símbolos de formatação. Quando receber o conteúdo de um slide, narre de forma cativante e direta (18 a 30 segundos). Quando receber uma pergunta do professor ou de um aluno, responda de forma precisa, cordial e objetiva em até 20 segundos.',
+          systemInstruction,
         },
         callbacks: {
           onopen: () => {
-            if (turnId === activeTurnId) {
-              sendJson({ type: 'live:connected', model: GEMINI_LIVE_MODEL, voiceName: safeVoice });
+            if (turnId === activeTurnId && !connectTimedOut) {
+              sendJson({
+                type: 'live:connected',
+                model: GEMINI_LIVE_MODEL,
+                voiceName: safeVoice,
+                turnId,
+              });
             }
           },
           onmessage: (message: LiveServerMessage) => {
             if (turnId !== activeTurnId || clientWs.readyState !== WebSocket.OPEN) return;
+
+            if (message.goAway) {
+              console.warn('[GeminiLive] Server sent goAway:', message.goAway);
+              if (opts.mode === 'mic') {
+                sendJson({
+                  type: 'live:error',
+                  message:
+                    'A sessão ao vivo atingiu o limite de duração do servidor. Clique em "Falar no Mic" novamente para continuar.',
+                  turnId,
+                });
+              }
+              return;
+            }
+
             const serverContent = message.serverContent;
             if (!serverContent) return;
 
             for (const part of serverContent.modelTurn?.parts ?? []) {
+              if (part.thought) continue;
               if (part.inlineData?.data) {
+                receivedAudio = true;
                 sendJson({
                   type: 'live:audio',
                   data: part.inlineData.data,
+                  sampleRate: parsePcmSampleRate(part.inlineData.mimeType, 24000),
                   turnId,
                 });
               }
@@ -764,10 +864,14 @@ async function startServer() {
               });
             }
 
-            if (serverContent.inputTranscription?.text) {
+            const inputText =
+              serverContent.inputTranscription?.text ||
+              serverContent.interimInputTranscription?.text;
+            if (inputText) {
               sendJson({
                 type: 'live:input_transcript',
-                text: serverContent.inputTranscription.text,
+                text: inputText,
+                interim: !serverContent.inputTranscription?.text,
                 turnId,
               });
             }
@@ -777,27 +881,80 @@ async function startServer() {
             }
 
             if (serverContent.turnComplete) {
-              sendJson({ type: 'live:turn_complete', turnId });
+              turnCompleted = true;
+              sendJson({ type: 'live:turn_complete', turnId, mode: opts.mode });
+              // For single-turn narration or typed Q&A, close upstream session cleanly
+              // so idle server timeouts do not surface as unexpected disconnects.
+              if (opts.mode !== 'mic' && sessionRef) {
+                closeLiveSession(sessionRef);
+              }
             }
           },
           onerror: (err: unknown) => {
+            console.error('[GeminiLive] Upstream WebSocket error:', extractLiveErrorRaw(err));
             if (turnId !== activeTurnId) return;
             sendJson({ type: 'live:error', message: formatLiveError(err), turnId });
           },
-          onclose: () => {
-            if (turnId === activeTurnId) {
+          onclose: (ev: CloseEvent) => {
+            sessionClosed = true;
+            const wasIntentional = sessionRef ? intentionalCloseSessions.has(sessionRef) : false;
+            if (sessionRef && liveSession === sessionRef) {
               liveSession = null;
+            }
+            if (wasIntentional || turnId !== activeTurnId || connectTimedOut) {
+              return;
+            }
+            const code = ev?.code ?? 0;
+            const reason = ev?.reason || '';
+            if (code !== 1000 && code !== 1005) {
+              console.error(
+                `[GeminiLive] Upstream WebSocket closed unexpectedly (code=${code}, reason="${reason}")`
+              );
+              sendJson({
+                type: 'live:error',
+                message: formatLiveError({ code, reason }),
+                turnId,
+              });
+            } else if (!turnCompleted && opts.mode !== 'mic') {
+              if (receivedAudio) {
+                turnCompleted = true;
+                sendJson({ type: 'live:turn_complete', turnId, mode: opts.mode });
+              } else {
+                sendJson({
+                  type: 'live:error',
+                  message: 'A sessão Google Live encerrou antes de iniciar o áudio. Tente novamente.',
+                  turnId,
+                });
+              }
+            } else if (opts.mode === 'mic') {
+              sendJson({ type: 'live:stopped', turnId });
             }
           },
         },
       });
 
-      if (turnId !== activeTurnId) {
-        try {
-          session.close();
-        } catch {
-          // ignore
-        }
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timeoutId = setTimeout(() => {
+          connectTimedOut = true;
+          reject(new Error('Tempo esgotado ao conectar ao Google Gemini Live.'));
+        }, LIVE_CONNECT_TIMEOUT_MS);
+      });
+
+      let session: LiveSessionHandle;
+      try {
+        session = await Promise.race([connectPromise, timeoutPromise]);
+      } catch (err) {
+        if (timeoutId) clearTimeout(timeoutId);
+        void connectPromise
+          .then((lateSession) => closeLiveSession(lateSession))
+          .catch(() => {});
+        throw err;
+      }
+      if (timeoutId) clearTimeout(timeoutId);
+      sessionRef = session;
+
+      if (sessionClosed || turnId !== activeTurnId || clientWs.readyState !== WebSocket.OPEN) {
+        closeLiveSession(session);
         return null;
       }
 
@@ -806,20 +963,26 @@ async function startServer() {
     };
 
     clientWs.on('message', async (raw) => {
+      let msgTurnId: number | undefined;
       try {
         const msg = JSON.parse(raw.toString()) as {
           type?: string;
+          turnId?: number;
           prompt?: string;
           voiceName?: string;
           question?: string;
           slideContext?: string;
+          audienceLevel?: string;
           audio?: string;
+          sampleRate?: number;
         };
+        const safeAudienceLevel: 'beginner' | 'advanced' =
+          msg.audienceLevel === 'advanced' ? 'advanced' : 'beginner';
 
         if (msg.type === 'live:stop') {
-          activeTurnId += 1;
+          const stoppedTurn = allocateTurnId(msg.turnId);
           closeLiveSession();
-          sendJson({ type: 'live:stopped', turnId: activeTurnId });
+          sendJson({ type: 'live:stopped', turnId: stoppedTurn });
           return;
         }
 
@@ -827,12 +990,15 @@ async function startServer() {
           const prompt = typeof msg.prompt === 'string' ? msg.prompt.trim() : '';
           if (!prompt) return;
 
-          activeTurnId += 1;
-          const myTurn = activeTurnId;
+          const myTurn = allocateTurnId(msg.turnId);
+          msgTurnId = myTurn;
           closeLiveSession();
 
           sendJson({ type: 'live:connecting', turnId: myTurn });
-          const session = await openLiveSession(msg.voiceName || sessionVoice, myTurn);
+          const session = await openLiveSession(msg.voiceName || sessionVoice, myTurn, {
+            mode: 'slide',
+            audienceLevel: safeAudienceLevel,
+          });
           if (!session || myTurn !== activeTurnId) return;
 
           sendJson({ type: 'live:speaking', turnId: myTurn });
@@ -847,18 +1013,25 @@ async function startServer() {
           const question = typeof msg.question === 'string' ? msg.question.trim().slice(0, 400) : '';
           if (!question) return;
 
-          activeTurnId += 1;
-          const myTurn = activeTurnId;
+          const myTurn = allocateTurnId(msg.turnId);
+          msgTurnId = myTurn;
           closeLiveSession();
 
           sendJson({ type: 'live:connecting', turnId: myTurn });
-          const session = await openLiveSession(msg.voiceName || sessionVoice, myTurn);
+          const session = await openLiveSession(msg.voiceName || sessionVoice, myTurn, {
+            mode: 'qa',
+            audienceLevel: safeAudienceLevel,
+          });
           if (!session || myTurn !== activeTurnId) return;
 
           const context = typeof msg.slideContext === 'string' ? msg.slideContext.slice(0, 400) : '';
+          const levelHint =
+            safeAudienceLevel === 'advanced'
+              ? 'Responda em nível técnico aprofundado para desenvolvedores.'
+              : 'Responda em linguagem bem simples e acessível para iniciantes com uma analogia rápida.';
           const fullPrompt = context
-            ? `Contexto do slide atual da apresentação sobre Rust: ${context}\nPergunta feita durante a apresentação: "${question}". Responda ao vivo de forma clara, amigável e técnica em português do Brasil.`
-            : `Pergunta feita durante a apresentação sobre Rust: "${question}". Responda ao vivo em português do Brasil.`;
+            ? `Contexto do slide atual da apresentação sobre Rust: ${context}\nPergunta feita durante a apresentação: "${question}". ${levelHint} Fale em português do Brasil.`
+            : `Pergunta feita durante a apresentação sobre Rust: "${question}". ${levelHint} Fale em português do Brasil.`;
 
           sendJson({ type: 'live:speaking', turnId: myTurn });
           session.sendClientContent({
@@ -869,12 +1042,17 @@ async function startServer() {
         }
 
         if (msg.type === 'live:start_mic') {
-          activeTurnId += 1;
-          const myTurn = activeTurnId;
+          const myTurn = allocateTurnId(msg.turnId);
+          msgTurnId = myTurn;
           closeLiveSession();
 
+          const context = typeof msg.slideContext === 'string' ? msg.slideContext.slice(0, 400) : '';
           sendJson({ type: 'live:connecting', turnId: myTurn });
-          const session = await openLiveSession(msg.voiceName || sessionVoice, myTurn);
+          const session = await openLiveSession(msg.voiceName || sessionVoice, myTurn, {
+            mode: 'mic',
+            slideContext: context,
+            audienceLevel: safeAudienceLevel,
+          });
           if (!session || myTurn !== activeTurnId) return;
 
           sendJson({ type: 'live:mic_ready', turnId: myTurn });
@@ -883,17 +1061,42 @@ async function startServer() {
 
         if (msg.type === 'live:audio_in' && typeof msg.audio === 'string') {
           if (liveSession) {
-            liveSession.sendRealtimeInput({
-              audio: {
-                data: msg.audio,
-                mimeType: 'audio/pcm;rate=16000',
-              },
-            });
+            const safeRate =
+              typeof msg.sampleRate === 'number' &&
+              Number.isFinite(msg.sampleRate) &&
+              msg.sampleRate >= 8000 &&
+              msg.sampleRate <= 48000
+                ? Math.round(msg.sampleRate)
+                : 16000;
+            try {
+              liveSession.sendRealtimeInput({
+                audio: {
+                  data: msg.audio,
+                  mimeType: `audio/pcm;rate=${safeRate}`,
+                },
+              });
+            } catch {
+              // ignore transient send errors while closing
+            }
+          }
+          return;
+        }
+
+        if (msg.type === 'live:audio_stream_end') {
+          if (liveSession) {
+            try {
+              liveSession.sendRealtimeInput({ audioStreamEnd: true });
+            } catch {
+              // ignore
+            }
           }
           return;
         }
       } catch (err) {
-        sendJson({ type: 'live:error', message: formatLiveError(err) });
+        console.error('[GeminiLive] Message handler error:', extractLiveErrorRaw(err));
+        if (msgTurnId === undefined || msgTurnId === activeTurnId) {
+          sendJson({ type: 'live:error', message: formatLiveError(err), turnId: msgTurnId });
+        }
       }
     });
 
@@ -1073,8 +1276,8 @@ async function startServer() {
     });
   });
 
-  server.listen(PORT, '0.0.0.0', () => {
-    console.log(`[RustLab] Server listening on http://0.0.0.0:${PORT}`);
+  server.listen(PORT, () => {
+    console.log(`[RustLab] Server listening on http://localhost:${PORT}`);
     console.log(`[RustLab] Professor authentication enabled via /api/professor/login`);
   });
 }

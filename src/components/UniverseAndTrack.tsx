@@ -21,6 +21,7 @@ import {
   type ModuleLevel,
 } from '../data/rustCurriculum';
 import { useClassroom } from '../context/ClassroomContext';
+import { RUST_SPRING, StaggerContainer, StaggerItem } from './MotionReveal';
 
 const LEVELS: ('Todos' | ModuleLevel)[] = [
   'Todos',
@@ -55,8 +56,8 @@ export function UniverseAndTrack() {
   return (
     <>
       {/* 3.2 — O UNIVERSO RUST */}
-      <section id="sobre" className="py-20 lg:py-24 border-t border-zinc-200/80 dark:border-zinc-800/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+      <section id="sobre" className="py-16 lg:py-24 border-t border-zinc-200/80 dark:border-zinc-800/80">
+        <div className="rust-container">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center mb-14">
             <div className="lg:col-span-7">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#C2410C] dark:text-[#FB923C] mb-2">
@@ -90,28 +91,29 @@ export function UniverseAndTrack() {
           </div>
 
           {/* Evolution Timeline */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-14">
+          <StaggerContainer className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-14">
             {RUST_TIMELINE.map((item) => (
-              <motion.div
-                key={item.year}
-                whileHover={{ y: -4 }}
-                transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-                className="liquid-surface rounded-2xl p-5 flex flex-col justify-between hover:border-[#EA580C]/40 transition-colors"
-              >
-                <div>
-                  <span className="font-mono text-sm font-semibold text-[#C2410C] dark:text-[#FB923C] tabular-nums">
-                    {item.year}
-                  </span>
-                  <h3 className="font-display text-lg font-semibold text-zinc-900 dark:text-zinc-100 mt-1.5">
-                    {item.title}
-                  </h3>
-                  <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-2 leading-relaxed">
-                    {item.description}
-                  </p>
-                </div>
-              </motion.div>
+              <StaggerItem key={item.year} className="h-full">
+                <motion.div
+                  whileHover={{ y: -5, scale: 1.015 }}
+                  transition={RUST_SPRING}
+                  className="h-full liquid-surface rounded-2xl p-5 flex flex-col justify-between hover:border-[#EA580C]/45 hover:shadow-lg hover:shadow-[#EA580C]/10 transition-all"
+                >
+                  <div>
+                    <span className="font-mono text-sm font-semibold text-[#C2410C] dark:text-[#FB923C] tabular-nums">
+                      {item.year}
+                    </span>
+                    <h3 className="font-display text-lg font-semibold text-zinc-900 dark:text-zinc-100 mt-1.5">
+                      {item.title}
+                    </h3>
+                    <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-2 leading-relaxed">
+                      {item.description}
+                    </p>
+                  </div>
+                </motion.div>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerContainer>
 
           {/* Expandable Conceptual Architecture Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -196,8 +198,8 @@ export function UniverseAndTrack() {
       </section>
 
       {/* 3.3 — TRILHA DE APRENDIZADO RUST (26 Módulos Progressivos) */}
-      <section id="trilha" className="py-20 lg:py-24 border-t border-zinc-200/80 dark:border-zinc-800/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+      <section id="trilha" className="py-16 lg:py-24 border-t border-zinc-200/80 dark:border-zinc-800/80">
+        <div className="rust-container">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#C2410C] dark:text-[#FB923C] mb-2">

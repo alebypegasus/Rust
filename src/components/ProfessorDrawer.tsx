@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { RUST_SPRING } from './MotionReveal';
 import {
   CloseSquare,
   Lock1,
@@ -43,8 +45,6 @@ export function ProfessorDrawer() {
   const [selectedBattleId, setSelectedBattleId] = useState(BATTLE_CHALLENGES[0].id);
   const [feedbackMsg, setFeedbackMsg] = useState('');
 
-  if (!professorOpen) return null;
-
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoggingIn(true);
@@ -75,13 +75,28 @@ export function ProfessorDrawer() {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Controle do Professor"
-    >
-      <div className="w-full max-w-md h-full liquid-glass border-l border-zinc-200 dark:border-white/10 p-6 overflow-y-auto rust-scroll flex flex-col justify-between gap-6">
+    <AnimatePresence>
+      {professorOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setProfessorOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Controle do Professor"
+        >
+          <motion.div
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={RUST_SPRING}
+            className="w-full max-w-md h-full liquid-glass border-l border-zinc-200 dark:border-white/10 p-6 overflow-y-auto rust-scroll flex flex-col justify-between gap-6"
+          >
         <div className="space-y-6">
           <div className="flex items-center justify-between pb-4 border-b border-zinc-200 dark:border-white/10">
             <div className="flex items-center gap-2.5">
@@ -397,7 +412,9 @@ export function ProfessorDrawer() {
             </button>
           </div>
         )}
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

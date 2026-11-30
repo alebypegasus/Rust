@@ -1,7 +1,10 @@
+export type NarrationAudienceLevel = 'beginner' | 'advanced';
+
 export interface NarrationSlideInput {
   title: string;
   subtitle: string;
   narrationScript: string;
+  advancedNarrationScript?: string;
   analogyText: string;
 }
 
@@ -19,17 +22,27 @@ export function computePresentationProgress(index: number, total: number): numbe
 export function buildSlideNarrationPrompt(
   slide: NarrationSlideInput,
   slideNumber: number,
-  totalSlides: number
+  totalSlides: number,
+  audienceLevel: NarrationAudienceLevel = 'beginner'
 ): string {
+  const isAdvanced = audienceLevel === 'advanced';
+  const scriptToUse =
+    isAdvanced && slide.advancedNarrationScript ? slide.advancedNarrationScript : slide.narrationScript;
+
+  const audienceGuidance = isAdvanced
+    ? 'Público: desenvolvedores e engenheiros de software (modo AVANÇADO). Use precisão técnica (MIR, LLVM, latência p99, RAII, traits Send/Sync, trade-offs arquiteturais), mantendo fluidez natural e ritmo envolvente.'
+    : 'Público: iniciantes e leigos em programação (modo SIMPLES). Use linguagem super acessível, acolhedora e metáforas do dia a dia, explicando qualquer termo técnico de forma intuitiva.';
+
   return [
-    `Você é o narrador ao vivo da apresentação de seminário de um aluno sobre a linguagem de programação Rust para a turma e o professor.`,
-    `Fale em português do Brasil de forma natural, envolvente, clara, entusiasmada e didática (como um excelente apresentador de tecnologia em sala de aula).`,
+    `Você é o narrador ao vivo da apresentação de seminário sobre a linguagem de programação Rust para a turma e o professor.`,
+    `Fale em português do Brasil de forma natural, envolvente, clara, entusiasmada e didática.`,
+    audienceGuidance,
     `Slide ${slideNumber} de ${totalSlides}: "${slide.title}" — ${slide.subtitle}.`,
     `Apresente o conteúdo abaixo de maneira fluida, sem ler símbolos estranhos nem dizer "abre aspas" ou "asterisco", mantendo um ritmo agradável de 18 a 30 segundos:`,
-    slide.narrationScript,
+    scriptToUse,
     `Analogia de apoio: ${slide.analogyText}`,
     slideNumber === totalSlides
-      ? `Encerre convidando o professor e a turma a clicarem no botão para abrir o sistema completo RustLab e explorar, jogar e programar na prática.`
+      ? `Encerre convidando o professor e a turma a clicarem no botão para abrir o sistema completo RustLab e explorar, comparar códigos, jogar e programar na prática.`
       : `Conclua em uma frase curta preparando a transição para o próximo slide.`,
   ].join('\n');
 }
@@ -53,6 +66,38 @@ export function decodePcm16Base64ToFloat32(base64: string): Float32Array {
   }
 
   return float32;
+}
+
+export function downsampleFloat32Buffer(
+  input: Float32Array,
+  inputSampleRate: number,
+  targetSampleRate = 16000
+): Float32Array {
+  if (
+    input.length === 0 ||
+    !Number.isFinite(inputSampleRate) ||
+    !Number.isFinite(targetSampleRate) ||
+    inputSampleRate <= 0 ||
+    targetSampleRate <= 0 ||
+    Math.round(inputSampleRate) === Math.round(targetSampleRate)
+  ) {
+    return input;
+  }
+
+  const ratio = inputSampleRate / targetSampleRate;
+  const outLength = Math.max(1, Math.round(input.length / ratio));
+  const output = new Float32Array(outLength);
+
+  for (let i = 0; i < outLength; i++) {
+    const srcPos = i * ratio;
+    const idx = Math.floor(srcPos);
+    const frac = srcPos - idx;
+    const s0 = input[Math.min(idx, input.length - 1)];
+    const s1 = input[Math.min(idx + 1, input.length - 1)];
+    output[i] = Math.max(-1, Math.min(1, s0 + (s1 - s0) * frac));
+  }
+
+  return output;
 }
 
 export function encodeFloat32ToPcm16Base64(input: Float32Array): string {
@@ -87,4 +132,15 @@ export function computeNextChunkStartTime(
     startAt,
     nextAfter: startAt + safeDuration,
   };
+}
+
+export function parsePcmSampleRate(mimeType: string | undefined, fallback = 24000): number {
+  if (!mimeType) return fallback;
+  const match = mimeType.match(/rate=(\d+)/i);
+  if (!match) return fallback;
+  const parsed = Number(match[1]);
+  if (!Number.isFinite(parsed) || parsed < 8000 || parsed > 96000) {
+    return fallback;
+  }
+  return parsed;
 }

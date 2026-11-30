@@ -8,6 +8,9 @@ import { MotionConfig, AnimatePresence, motion } from 'motion/react';
 import { ClassroomProvider } from './context/ClassroomContext';
 import { KeynotePresentation } from './components/KeynotePresentation';
 import { NavbarAndHero } from './components/NavbarAndHero';
+import { RealWorldAppsShowcase } from './components/RealWorldAppsShowcase';
+import { LanguageCodeComparison } from './components/LanguageCodeComparison';
+import { MultiLangSpeedLab } from './components/MultiLangSpeedLab';
 import { UniverseAndTrack } from './components/UniverseAndTrack';
 import { RustGamesArena } from './components/RustGamesArena';
 import { MemoryVisualizer } from './components/MemoryVisualizer';
@@ -15,6 +18,7 @@ import { ClassroomPlayground } from './components/ClassroomPlayground';
 import { BenchmarkArena } from './components/BenchmarkArena';
 import { EcosystemDemosChallenges } from './components/EcosystemDemosChallenges';
 import { ProfessorDrawer } from './components/ProfessorDrawer';
+import { GlossaryDrawer } from './components/GlossaryDrawer';
 import { ScrollProgressBar, MotionReveal } from './components/MotionReveal';
 
 type AppViewMode = 'presentation' | 'rustlab';
@@ -66,6 +70,15 @@ export default function App() {
               <NavbarAndHero onOpenPresentation={openPresentation} />
               <main className="min-w-0">
                 <MotionReveal>
+                  <RealWorldAppsShowcase />
+                </MotionReveal>
+                <MotionReveal>
+                  <LanguageCodeComparison />
+                </MotionReveal>
+                <MotionReveal>
+                  <MultiLangSpeedLab />
+                </MotionReveal>
+                <MotionReveal>
                   <UniverseAndTrack />
                 </MotionReveal>
                 <MotionReveal>
@@ -88,6 +101,8 @@ export default function App() {
             </motion.div>
           )}
         </AnimatePresence>
+        {/* Global Interactive Glossary Drawer (accessible in both Keynote and Portal!) */}
+        <GlossaryDrawer />
       </ClassroomProvider>
     </MotionConfig>
   );

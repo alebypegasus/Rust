@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useRef, useCallb
 import { PLAYGROUND_EXAMPLES } from '../data/rustLabsData';
 
 export type ThemeMode = 'light' | 'dark';
+export type AudienceLevel = 'beginner' | 'advanced';
 
 export interface RoomParticipant {
   id: string;
@@ -70,6 +71,14 @@ export interface RoomState {
 interface ClassroomContextValue {
   theme: ThemeMode;
   toggleTheme: () => void;
+  audienceLevel: AudienceLevel;
+  setAudienceLevel: (level: AudienceLevel) => void;
+  toggleAudienceLevel: () => void;
+  glossaryOpen: boolean;
+  setGlossaryOpen: (open: boolean) => void;
+  glossaryQuery: string;
+  setGlossaryQuery: (query: string) => void;
+  openGlossaryWithTerm: (term?: string) => void;
   isProfessor: boolean;
   professorOpen: boolean;
   setProfessorOpen: (open: boolean) => void;
@@ -116,8 +125,21 @@ function getOrCreateClientId(): string {
   }
 }
 
+function getInitialAudienceLevel(): AudienceLevel {
+  try {
+    const saved = localStorage.getItem('rustlab-audience-level');
+    if (saved === 'beginner' || saved === 'advanced') return saved;
+  } catch {
+    // ignore
+  }
+  return 'beginner';
+}
+
 export function ClassroomProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
+  const [audienceLevel, setAudienceLevelState] = useState<AudienceLevel>(getInitialAudienceLevel);
+  const [glossaryOpen, setGlossaryOpen] = useState(false);
+  const [glossaryQuery, setGlossaryQuery] = useState('');
   const [isProfessor, setIsProfessor] = useState(false);
   const [professorOpen, setProfessorOpen] = useState(false);
 
@@ -179,6 +201,32 @@ export function ClassroomProvider({ children }: { children: React.ReactNode }) {
   // Listen to OS color-scheme changes if user hasn't forced a choice? Keep smooth toggle
   const toggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
+
+  const setAudienceLevel = useCallback((level: AudienceLevel) => {
+    setAudienceLevelState(level);
+    try {
+      localStorage.setItem('rustlab-audience-level', level);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const toggleAudienceLevel = useCallback(() => {
+    setAudienceLevelState((prev) => {
+      const next: AudienceLevel = prev === 'beginner' ? 'advanced' : 'beginner';
+      try {
+        localStorage.setItem('rustlab-audience-level', next);
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
+  const openGlossaryWithTerm = useCallback((term?: string) => {
+    setGlossaryQuery(term ?? '');
+    setGlossaryOpen(true);
   }, []);
 
   // Check professor session on mount
@@ -320,6 +368,14 @@ export function ClassroomProvider({ children }: { children: React.ReactNode }) {
       value={{
         theme,
         toggleTheme,
+        audienceLevel,
+        setAudienceLevel,
+        toggleAudienceLevel,
+        glossaryOpen,
+        setGlossaryOpen,
+        glossaryQuery,
+        setGlossaryQuery,
+        openGlossaryWithTerm,
         isProfessor,
         professorOpen,
         setProfessorOpen,

@@ -103,7 +103,7 @@ export function EcosystemComparer() {
       id="ecossistema"
       className="py-20 lg:py-24 border-t border-zinc-200/80 dark:border-zinc-800/80"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+      <div className="rust-container">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-[#C2410C] dark:text-[#FB923C] mb-2">

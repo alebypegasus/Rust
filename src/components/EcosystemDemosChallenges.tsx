@@ -47,7 +47,7 @@ export function EcosystemDemosChallenges() {
         id="demonstracoes"
         className="py-20 lg:py-24 border-t border-zinc-200/80 dark:border-zinc-800/80"
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="rust-container">
           <div className="mb-8">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#C2410C] dark:text-[#FB923C] mb-2">
               Fluxogramas e Sequências Animadas
@@ -193,7 +193,7 @@ export function EcosystemDemosChallenges() {
         id="desafios"
         className="py-20 lg:py-24 border-t border-zinc-200/80 dark:border-zinc-800/80"
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="rust-container">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-[#C2410C] dark:text-[#FB923C] mb-2">
@@ -336,7 +336,7 @@ export function EcosystemDemosChallenges() {
         id="referencias"
         className="py-20 lg:py-24 border-t border-zinc-200/80 dark:border-zinc-800/80"
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="rust-container">
           <div className="mb-10">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#C2410C] dark:text-[#FB923C] mb-2">
               Fontes Técnicas Oficiais
@@ -381,7 +381,7 @@ export function EcosystemDemosChallenges() {
       </section>
 
       <footer className="border-t border-zinc-200/80 dark:border-zinc-800/80 py-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500 dark:text-zinc-400">
+        <div className="rust-container flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500 dark:text-zinc-400">
           <div className="flex items-center gap-3">
             <Book1 size={16} className="text-[#EA580C]" />
             <span>

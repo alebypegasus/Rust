@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
+import { RUST_SPRING, StaggerContainer, StaggerItem } from './MotionReveal';
 import {
   Sun1,
   Moon,
@@ -15,14 +16,19 @@ import {
   CommandSquare,
   TickCircle,
   PresentionChart,
+  Book1,
+  LampCharge,
 } from 'iconsax-react';
 import { useClassroom } from '../context/ClassroomContext';
 import { InlineCodeText } from './InlineCodeText';
 
 const ALL_SECTIONS = [
   { id: 'inicio', label: 'Início' },
+  { id: 'apps-reais', label: 'Apps Reais' },
+  { id: 'comparar-codigo', label: 'Diff de Código' },
+  { id: 'velocidade', label: 'Velocidade & RAM' },
   { id: 'sobre', label: 'Universo' },
-  { id: 'trilha', label: 'Trilha' },
+  { id: 'trilha', label: 'Trilha (26 Mód.)' },
   { id: 'jogos', label: 'Jogos' },
   { id: 'memoria', label: 'Memória' },
   { id: 'playground', label: 'Playground' },
@@ -32,11 +38,12 @@ const ALL_SECTIONS = [
 ];
 
 const PRIMARY_NAV = [
-  { id: 'sobre', label: 'Universo' },
+  { id: 'apps-reais', label: 'Apps Reais' },
+  { id: 'comparar-codigo', label: 'Código' },
+  { id: 'velocidade', label: 'Velocidade' },
   { id: 'jogos', label: 'Jogos' },
   { id: 'memoria', label: 'Memória' },
   { id: 'playground', label: 'Playground' },
-  { id: 'ecossistema', label: 'Ecossistema' },
 ];
 
 const HERO_COMPILATION_STAGES = [
@@ -82,7 +89,16 @@ interface NavbarAndHeroProps {
 }
 
 export function NavbarAndHero({ onOpenPresentation }: NavbarAndHeroProps) {
-  const { theme, toggleTheme, isProfessor, setProfessorOpen } = useClassroom();
+  const {
+    theme,
+    toggleTheme,
+    audienceLevel,
+    setAudienceLevel,
+    openGlossaryWithTerm,
+    isProfessor,
+    setProfessorOpen,
+  } = useClassroom();
+  const isBeginner = audienceLevel === 'beginner';
   const [activeSection, setActiveSection] = useState('inicio');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [stageIdx, setStageIdx] = useState(0);
@@ -180,9 +196,10 @@ export function NavbarAndHero({ onOpenPresentation }: NavbarAndHeroProps) {
 
   return (
     <>
-      {/* Fixed 3-zone Liquid Glass Navigation Header */}
-      <header className="fixed top-0 left-0 right-0 w-full max-w-full z-40 px-3 sm:px-6 pt-3 pointer-events-none">
-        <div className="max-w-7xl mx-auto min-w-0 liquid-glass rounded-2xl px-3.5 sm:px-6 h-14 flex items-center justify-between gap-2 sm:gap-8 pointer-events-auto transition-colors duration-200">
+      {/* Fixed 3-zone Liquid Glass Navigation Header — Edge-to-Edge */}
+      <header className="fixed top-0 left-0 right-0 w-full max-w-full z-40 pt-3 pointer-events-none">
+        <div className="rust-container">
+          <div className="min-w-0 liquid-glass rounded-2xl px-3.5 sm:px-6 h-14 flex items-center justify-between gap-2 sm:gap-8 pointer-events-auto transition-colors duration-200">
           {/* Zone 1: Clean single-line Brand Wordmark */}
           <a
             href="#inicio"
@@ -203,40 +220,92 @@ export function NavbarAndHero({ onOpenPresentation }: NavbarAndHeroProps) {
             <span>RustLab</span>
           </a>
 
-          {/* Zone 2: Concise single-line Anchor Navigation */}
-          <nav aria-label="Navegação principal" className="hidden lg:flex items-center gap-6 text-sm font-medium">
+          {/* Zone 2: Concise single-line Anchor Navigation with gliding layoutId */}
+          <nav aria-label="Navegação principal" className="hidden xl:flex items-center gap-1.5 text-sm font-medium">
             {PRIMARY_NAV.map((item) => {
               const active = activeSection === item.id;
               return (
                 <a
                   key={item.id}
                   href={`#${item.id}`}
-                  className={`whitespace-nowrap shrink-0 py-1 transition-colors border-b-2 ${
+                  className={`relative whitespace-nowrap shrink-0 px-2.5 py-1.5 rounded-xl transition-colors ${
                     active
-                      ? 'text-[#C2410C] dark:text-[#FB923C] border-[#EA580C]'
-                      : 'text-zinc-600 dark:text-zinc-300 border-transparent hover:text-zinc-950 dark:hover:text-white'
+                      ? 'text-[#C2410C] dark:text-[#FB923C] font-semibold'
+                      : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white'
                   }`}
                 >
-                  {item.label}
+                  {active && (
+                    <motion.span
+                      layoutId="portal-nav-active-pill"
+                      transition={RUST_SPRING}
+                      className="absolute inset-0 rounded-xl bg-[#EA580C]/12 border border-[#EA580C]/30"
+                    />
+                  )}
+                  <span className="relative z-10">{item.label}</span>
                 </a>
               );
             })}
           </nav>
 
-          {/* Zone 3: Theme Toggle + Professor Access + Mobile Trigger */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Zone 3: Depth Level + Glossary + Theme Toggle + Professor Access + Mobile Trigger */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div
+              className="hidden md:inline-flex p-0.5 rounded-xl bg-zinc-200/80 dark:bg-zinc-900 border border-zinc-300/60 dark:border-zinc-800"
+              role="group"
+              aria-label="Profundidade das explicações"
+            >
+              <button
+                type="button"
+                onClick={() => setAudienceLevel('beginner')}
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors ${
+                  isBeginner
+                    ? 'bg-[#EA580C] text-white'
+                    : 'text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white'
+                }`}
+              >
+                <LampCharge size={12} variant="Bold" />
+                <span>Simples</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAudienceLevel('advanced')}
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors ${
+                  !isBeginner
+                    ? 'bg-[#EA580C] text-white'
+                    : 'text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white'
+                }`}
+              >
+                <Cpu size={12} variant="Bold" />
+                <span>Avançado</span>
+              </button>
+            </div>
+
             <button
               type="button"
+              onClick={() => openGlossaryWithTerm('')}
+              title="Abrir Glossário Interativo A–Z"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl liquid-surface text-xs font-semibold text-zinc-800 dark:text-zinc-200 hover:border-[#EA580C]/50 whitespace-nowrap shrink-0"
+            >
+              <Book1 size={15} className="text-[#EA580C]" />
+              <span>Glossário</span>
+            </button>
+
+            <motion.button
+              type="button"
+              whileHover={{ rotate: 12, scale: 1.05 }}
+              whileTap={{ scale: 0.92 }}
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
               title={theme === 'dark' ? 'Alternar para modo claro' : 'Alternar para modo escuro'}
               className="w-10 h-10 rounded-xl flex items-center justify-center text-zinc-700 dark:text-zinc-200 hover:bg-zinc-900/6 dark:hover:bg-white/10 transition-colors focus-visible:outline-2 focus-visible:outline-[#EA580C]"
             >
               {theme === 'dark' ? <Sun1 size={18} variant="Linear" /> : <Moon size={18} variant="Linear" />}
-            </button>
+            </motion.button>
 
-            <button
+            <motion.button
               type="button"
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.96 }}
               onClick={() => setProfessorOpen(true)}
               className={`hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${
                 isProfessor
@@ -246,67 +315,112 @@ export function NavbarAndHero({ onOpenPresentation }: NavbarAndHeroProps) {
             >
               {isProfessor ? <Unlock size={15} variant="Bold" /> : <Lock1 size={15} variant="Linear" />}
               <span>{isProfessor ? 'Modo Professor Ativo' : 'Modo Professor'}</span>
-            </button>
+            </motion.button>
 
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.92 }}
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label={mobileMenuOpen ? 'Fechar menu' : 'Abrir menu de navegação'}
               aria-expanded={mobileMenuOpen}
-              className="lg:hidden w-10 h-10 rounded-xl flex items-center justify-center text-zinc-800 dark:text-zinc-100 hover:bg-zinc-900/6 dark:hover:bg-white/10"
+              className="xl:hidden w-10 h-10 rounded-xl flex items-center justify-center text-zinc-800 dark:text-zinc-100 hover:bg-zinc-900/6 dark:hover:bg-white/10"
             >
               {mobileMenuOpen ? <CloseSquare size={20} /> : <HambergerMenu size={20} />}
-            </button>
+            </motion.button>
           </div>
-        </div>
+          </div>
 
-        {/* Mobile Drawer Menu */}
-        {mobileMenuOpen && (
-          <div className="lg:hidden max-w-7xl mx-auto mt-2 liquid-glass rounded-2xl p-3 pointer-events-auto">
-            <nav aria-label="Menu móvel" className="grid grid-cols-2 gap-1.5">
-              {ALL_SECTIONS.map((sec) => (
-                <a
-                  key={sec.id}
-                  href={`#${sec.id}`}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`px-3 py-2.5 rounded-xl text-sm font-medium min-h-[44px] flex items-center ${
-                    activeSection === sec.id
-                      ? 'bg-[#EA580C]/15 text-[#C2410C] dark:text-[#FB923C]'
-                      : 'text-zinc-700 dark:text-zinc-200 hover:bg-zinc-900/5 dark:hover:bg-white/8'
-                  }`}
-                >
-                  {sec.label}
-                </a>
-              ))}
-            </nav>
-            <div className="mt-2 pt-2 border-t border-zinc-200 dark:border-zinc-800 space-y-2">
-              {onOpenPresentation && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    onOpenPresentation();
-                  }}
-                  className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-xl liquid-surface text-zinc-900 dark:text-zinc-100 text-sm font-semibold"
-                >
-                  <PresentionChart size={16} className="text-[#EA580C]" />
-                  <span>Rever Apresentação Narrada</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setProfessorOpen(true);
-                }}
-                className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-xl bg-[#EA580C] text-white text-sm font-semibold"
+          {/* Animated Mobile Drawer Menu */}
+          <AnimatePresence>
+            {mobileMenuOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: -12, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -10, scale: 0.98 }}
+                transition={RUST_SPRING}
+                className="xl:hidden mt-2 liquid-glass rounded-2xl p-3 pointer-events-auto shadow-xl"
               >
-                {isProfessor ? <Unlock size={16} /> : <Lock1 size={16} />}
-                <span>{isProfessor ? 'Painel do Professor' : 'Acessar Modo Professor'}</span>
-              </button>
-            </div>
-          </div>
-        )}
+                {/* Mobile Audience Level + Glossary */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2 border-b border-zinc-200 dark:border-zinc-800">
+                  <div className="inline-flex p-0.5 rounded-xl bg-zinc-200/80 dark:bg-zinc-900 border border-zinc-300/60 dark:border-zinc-800">
+                    <button
+                      type="button"
+                      onClick={() => setAudienceLevel('beginner')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                        isBeginner ? 'bg-[#EA580C] text-white' : 'text-zinc-700 dark:text-zinc-300'
+                      }`}
+                    >
+                      Simples (Leigos)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAudienceLevel('advanced')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                        !isBeginner ? 'bg-[#EA580C] text-white' : 'text-zinc-700 dark:text-zinc-300'
+                      }`}
+                    >
+                      Avançado (Devs)
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      openGlossaryWithTerm('');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl liquid-surface text-xs font-semibold text-zinc-800 dark:text-zinc-100"
+                  >
+                    <Book1 size={15} className="text-[#EA580C]" />
+                    <span>Glossário A–Z</span>
+                  </button>
+                </div>
+                <nav aria-label="Menu móvel" className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                  {ALL_SECTIONS.map((sec) => (
+                    <a
+                      key={sec.id}
+                      href={`#${sec.id}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={`px-3 py-2.5 rounded-xl text-sm font-medium min-h-[44px] flex items-center ${
+                        activeSection === sec.id
+                          ? 'bg-[#EA580C]/15 text-[#C2410C] dark:text-[#FB923C]'
+                          : 'text-zinc-700 dark:text-zinc-200 hover:bg-zinc-900/5 dark:hover:bg-white/8'
+                      }`}
+                    >
+                      {sec.label}
+                    </a>
+                  ))}
+                </nav>
+                <div className="mt-2 pt-2 border-t border-zinc-200 dark:border-zinc-800 space-y-2">
+                  {onOpenPresentation && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        onOpenPresentation();
+                      }}
+                      className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-xl liquid-surface text-zinc-900 dark:text-zinc-100 text-sm font-semibold"
+                    >
+                      <PresentionChart size={16} className="text-[#EA580C]" />
+                      <span>Rever Apresentação Narrada</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setProfessorOpen(true);
+                    }}
+                    className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-xl bg-[#EA580C] text-white text-sm font-semibold"
+                  >
+                    {isProfessor ? <Unlock size={16} /> : <Lock1 size={16} />}
+                    <span>{isProfessor ? 'Painel do Professor' : 'Acessar Modo Professor'}</span>
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </header>
 
       {/* Hero Section */}
@@ -322,35 +436,37 @@ export function NavbarAndHero({ onOpenPresentation }: NavbarAndHeroProps) {
           className="pointer-events-none absolute inset-0 w-full h-full opacity-70"
         />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+        <div className="relative rust-container">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 xl:gap-14 items-center">
             {/* Left Dominant Copy Column */}
             <motion.div
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-              className="lg:col-span-7 min-w-0 flex flex-col justify-center"
+              className="lg:col-span-6 min-w-0 flex flex-col justify-center"
             >
               <p className="text-xs sm:text-sm font-medium text-[#C2410C] dark:text-[#FB923C] tracking-wide mb-4">
-                Sistema Completo RustLab · Estudo · Jogos · Memória · Playground Real
+                Sistema Completo RustLab · Apps Reais · Diff de Código · Velocidade · Jogos · Compilador
               </p>
 
-              <h1 className="font-display font-bold text-3xl sm:text-5xl xl:text-[3.5rem] leading-[1.06] tracking-tight text-zinc-950 dark:text-white text-balance">
+              <h1 className="font-display font-bold text-3xl sm:text-5xl xl:text-[3.5rem] 2xl:text-[4rem] leading-[1.05] tracking-tight text-zinc-950 dark:text-white text-balance">
                 RUST. PERFORMANCE. SEGURANÇA. CONTROLE.
               </h1>
 
-              <p className="mt-6 text-base sm:text-lg text-zinc-600 dark:text-zinc-300 leading-relaxed max-w-2xl">
-                Agora é a vez da turma explorar: leia o guia completo de Rust, jogue na arena de desafios, visualize Stack e Heap passo a passo, compare frameworks e rode código real no compilador.
+              <p className="mt-6 text-base sm:text-lg text-zinc-600 dark:text-zinc-300 leading-relaxed max-w-3xl">
+                {isBeginner
+                  ? 'Explicado do zero para quem nunca programou e com profundidade para engenheiros: veja apps famosos que usam Rust, compare códigos lado a lado, assista à corrida de velocidade, jogue e teste o compilador real.'
+                  : 'Arquitetura completa para análise técnica: casos reais de produção (Discord, Cloudflare, Android, AWS), diffs comparativos (Python/JS/C++/Java/Go), perfil de RAM e p99, Memory Visualizer e execução real no rustc.'}
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3.5">
+              <div className="mt-8 flex flex-wrap items-center gap-3">
                 <motion.a
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.97 }}
-                  href="#jogos"
-                  className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white font-semibold text-sm transition-colors whitespace-nowrap shrink-0 shadow-lg shadow-[#EA580C]/20"
+                  href="#apps-reais"
+                  className="inline-flex items-center gap-2.5 px-5 py-3.5 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white font-semibold text-sm transition-colors whitespace-nowrap shrink-0 shadow-lg shadow-[#EA580C]/20"
                 >
-                  <span>Jogar e Praticar</span>
+                  <span>Explorar Apps &amp; Velocidade</span>
                   <ArrowRight2 size={18} variant="Linear" />
                 </motion.a>
 
@@ -364,50 +480,79 @@ export function NavbarAndHero({ onOpenPresentation }: NavbarAndHeroProps) {
                   <span>Abrir Playground</span>
                 </motion.a>
 
+                <motion.button
+                  type="button"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => openGlossaryWithTerm('')}
+                  className="inline-flex items-center gap-2 px-4 py-3.5 rounded-xl liquid-surface text-zinc-800 dark:text-zinc-200 hover:border-[#EA580C]/50 font-semibold text-sm transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Book1 size={18} className="text-[#EA580C]" />
+                  <span>Glossário A–Z</span>
+                </motion.button>
+
                 {onOpenPresentation && (
                   <motion.button
                     type="button"
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.97 }}
                     onClick={onOpenPresentation}
-                    className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl liquid-surface text-zinc-800 dark:text-zinc-200 hover:border-[#EA580C]/50 font-semibold text-sm transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-2 px-4 py-3.5 rounded-xl liquid-surface text-zinc-800 dark:text-zinc-200 hover:border-[#EA580C]/50 font-semibold text-sm transition-colors whitespace-nowrap shrink-0"
                   >
                     <PresentionChart size={18} className="text-[#EA580C]" />
-                    <span>Rever Apresentação</span>
+                    <span>Rever Slides (10)</span>
                   </motion.button>
                 )}
               </div>
 
-              {/* Qualitative Engineering Pillars (No invented stats) */}
-              <div className="mt-10 pt-8 border-t border-zinc-200/80 dark:border-zinc-800/90 grid grid-cols-1 sm:grid-cols-3 gap-6">
-                <div className="flex items-start gap-3">
-                  <Flash size={20} className="text-[#EA580C] shrink-0 mt-0.5" variant="Bulk" />
-                  <div>
-                    <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Performance Nativa</h2>
-                    <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">
-                      Abstrações de custo zero compiladas diretamente para código de máquina via LLVM.
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <ShieldTick size={20} className="text-[#EA580C] shrink-0 mt-0.5" variant="Bulk" />
-                  <div>
-                    <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Segurança Estática</h2>
-                    <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">
-                      Ownership e Borrow Checker eliminam data races e ponteiros inválidos antes da execução.
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <Cpu size={20} className="text-[#EA580C] shrink-0 mt-0.5" variant="Bulk" />
-                  <div>
-                    <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Controle Total</h2>
-                    <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">
-                      Sem Garbage Collector, com gerenciamento determinístico na Stack e na Heap.
-                    </p>
-                  </div>
-                </div>
-              </div>
+              {/* Qualitative Engineering Pillars with Staggered Spring Reveal */}
+              <StaggerContainer className="mt-10 pt-8 border-t border-zinc-200/80 dark:border-zinc-800/90 grid grid-cols-1 sm:grid-cols-3 gap-5 xl:gap-6">
+                <StaggerItem>
+                  <motion.div
+                    whileHover={{ y: -3 }}
+                    transition={RUST_SPRING}
+                    className="flex items-start gap-3 p-3 rounded-2xl hover:bg-zinc-900/[0.03] dark:hover:bg-white/[0.03] transition-colors"
+                  >
+                    <Flash size={20} className="text-[#EA580C] shrink-0 mt-0.5" variant="Bulk" />
+                    <div>
+                      <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Performance Nativa</h2>
+                      <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">
+                        Abstrações de custo zero compiladas diretamente para código de máquina via LLVM.
+                      </p>
+                    </div>
+                  </motion.div>
+                </StaggerItem>
+                <StaggerItem>
+                  <motion.div
+                    whileHover={{ y: -3 }}
+                    transition={RUST_SPRING}
+                    className="flex items-start gap-3 p-3 rounded-2xl hover:bg-zinc-900/[0.03] dark:hover:bg-white/[0.03] transition-colors"
+                  >
+                    <ShieldTick size={20} className="text-[#EA580C] shrink-0 mt-0.5" variant="Bulk" />
+                    <div>
+                      <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Segurança Estática</h2>
+                      <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">
+                        Ownership e Borrow Checker eliminam data races e ponteiros inválidos antes da execução.
+                      </p>
+                    </div>
+                  </motion.div>
+                </StaggerItem>
+                <StaggerItem>
+                  <motion.div
+                    whileHover={{ y: -3 }}
+                    transition={RUST_SPRING}
+                    className="flex items-start gap-3 p-3 rounded-2xl hover:bg-zinc-900/[0.03] dark:hover:bg-white/[0.03] transition-colors"
+                  >
+                    <Cpu size={20} className="text-[#EA580C] shrink-0 mt-0.5" variant="Bulk" />
+                    <div>
+                      <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Controle Total</h2>
+                      <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">
+                        Sem Garbage Collector, com gerenciamento determinístico na Stack e na Heap.
+                      </p>
+                    </div>
+                  </motion.div>
+                </StaggerItem>
+              </StaggerContainer>
             </motion.div>
 
             {/* Right Interactive Compiler & Visual Showcase Column */}
@@ -415,7 +560,7 @@ export function NavbarAndHero({ onOpenPresentation }: NavbarAndHeroProps) {
               initial={{ opacity: 0, y: 22 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-              className="lg:col-span-5 min-w-0 flex flex-col gap-4 justify-between"
+              className="lg:col-span-6 min-w-0 flex flex-col gap-4 justify-between"
             >
               <div className="relative rounded-2xl overflow-hidden border border-zinc-200 dark:border-zinc-800 aspect-[16/9] bg-zinc-900">
                 {!heroImgFailed ? (
@@ -458,13 +603,20 @@ export function NavbarAndHero({ onOpenPresentation }: NavbarAndHeroProps) {
                         type="button"
                         onClick={() => setStageIdx(idx)}
                         aria-label={`Etapa ${idx + 1}: ${st.stage}`}
-                        className={`px-2 py-0.5 rounded text-[11px] font-mono transition-colors ${
+                        className={`relative px-2 py-0.5 rounded text-[11px] font-mono transition-colors ${
                           idx === stageIdx
-                            ? 'bg-[#EA580C] text-white font-semibold'
+                            ? 'text-white font-semibold'
                             : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-800'
                         }`}
                       >
-                        {idx + 1}
+                        {idx === stageIdx && (
+                          <motion.span
+                            layoutId="hero-compiler-stage-pill"
+                            transition={RUST_SPRING}
+                            className="absolute inset-0 rounded bg-[#EA580C]"
+                          />
+                        )}
+                        <span className="relative z-10">{idx + 1}</span>
                       </button>
                     ))}
                   </div>

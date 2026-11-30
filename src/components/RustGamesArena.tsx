@@ -117,7 +117,7 @@ export function RustGamesArena() {
       id="jogos"
       className="py-16 lg:py-20 border-t border-zinc-200/80 dark:border-zinc-800/80"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+      <div className="rust-container">
         {/* Header + Live Fun Session Scoreboard */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-6">
           <div>

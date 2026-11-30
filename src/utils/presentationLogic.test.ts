@@ -5,8 +5,10 @@ import {
   computePresentationProgress,
   buildSlideNarrationPrompt,
   decodePcm16Base64ToFloat32,
+  downsampleFloat32Buffer,
   encodeFloat32ToPcm16Base64,
   computeNextChunkStartTime,
+  parsePcmSampleRate,
 } from './presentationLogic';
 
 test('clampSlideIndex keeps slide index safely within bounds', () => {
@@ -37,9 +39,22 @@ test('buildSlideNarrationPrompt includes slide metadata and closing call-to-acti
   assert.match(midPrompt, /Ownership na Prática/);
   assert.match(midPrompt, /próximo slide/i);
 
-  const lastPrompt = buildSlideNarrationPrompt(slide, 8, 8);
-  assert.match(lastPrompt, /Slide 8 de 8/);
+  const lastPrompt = buildSlideNarrationPrompt(slide, 10, 10);
+  assert.match(lastPrompt, /Slide 10 de 10/);
   assert.match(lastPrompt, /RustLab/);
+  assert.match(lastPrompt, /SIMPLES/);
+
+  const advancedPrompt = buildSlideNarrationPrompt(
+    {
+      ...slide,
+      advancedNarrationScript: 'Sistema de tipos afim verificado no MIR.',
+    },
+    6,
+    10,
+    'advanced'
+  );
+  assert.match(advancedPrompt, /AVANÇADO/);
+  assert.match(advancedPrompt, /Sistema de tipos afim verificado no MIR/);
 });
 
 test('PCM 16-bit LE encode and decode round-trips normalized audio samples accurately', () => {
@@ -65,4 +80,30 @@ test('computeNextChunkStartTime schedules gapless playback without overlapping p
   const second = computeNextChunkStartTime(1.05, first.nextAfter, 0.2, 0.025);
   assert.ok(Math.abs(second.startAt - 1.225) < 1e-6);
   assert.ok(Math.abs(second.nextAfter - 1.425) < 1e-6);
+});
+
+test('downsampleFloat32Buffer resamples 48kHz mic buffers to 16kHz and preserves 16kHz identity', () => {
+  const same = new Float32Array([0.1, -0.2, 0.3]);
+  assert.equal(downsampleFloat32Buffer(same, 16000, 16000), same);
+
+  // 48 samples at 48kHz -> 16 samples at 16kHz (ratio = 3)
+  const buf48k = new Float32Array(48);
+  for (let i = 0; i < buf48k.length; i++) {
+    buf48k[i] = Math.sin((2 * Math.PI * i) / 48);
+  }
+  const down = downsampleFloat32Buffer(buf48k, 48000, 16000);
+  assert.equal(down.length, 16);
+  assert.ok(Math.abs(down[0] - buf48k[0]) < 1e-6);
+  assert.ok(Math.abs(down[4] - buf48k[12]) < 1e-6);
+  for (let i = 0; i < down.length; i++) {
+    assert.ok(down[i] >= -1 && down[i] <= 1);
+  }
+});
+
+test('parsePcmSampleRate extracts valid sample rates and falls back safely', () => {
+  assert.equal(parsePcmSampleRate('audio/pcm;rate=24000'), 24000);
+  assert.equal(parsePcmSampleRate('audio/pcm;rate=16000'), 16000);
+  assert.equal(parsePcmSampleRate('audio/pcm'), 24000);
+  assert.equal(parsePcmSampleRate(undefined, 16000), 16000);
+  assert.equal(parsePcmSampleRate('audio/pcm;rate=999999', 24000), 24000);
 });

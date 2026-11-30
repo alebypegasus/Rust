@@ -222,7 +222,7 @@ export function ClassroomPlayground() {
       id="playground"
       className="py-16 lg:py-20 border-t border-zinc-200/80 dark:border-zinc-800/80"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+      <div className="rust-container">
         <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-6 mb-8">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#C2410C] dark:text-[#FB923C] mb-2">
