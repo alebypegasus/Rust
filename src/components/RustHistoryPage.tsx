@@ -139,7 +139,7 @@ export function RustHistoryPage({
             {/* Right Controls */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <div
-                className="hidden sm:inline-flex p-0.5 rounded-xl bg-zinc-200/80 dark:bg-zinc-900 border border-zinc-300/60 dark:border-zinc-800"
+                className="hidden lg:inline-flex p-0.5 rounded-xl bg-zinc-200/80 dark:bg-zinc-900 border border-zinc-300/60 dark:border-zinc-800"
                 role="group"
                 aria-label="Nível da história"
               >
@@ -184,7 +184,7 @@ export function RustHistoryPage({
                 whileTap={{ scale: 0.92 }}
                 onClick={toggleTheme}
                 aria-label={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
-                className="w-9 h-9 rounded-xl flex items-center justify-center text-zinc-700 dark:text-zinc-200 hover:bg-zinc-900/6 dark:hover:bg-white/10 transition-colors"
+                className="w-9 h-9 rounded-xl flex items-center justify-center text-zinc-700 dark:text-zinc-200 hover:bg-zinc-900/6 dark:hover:bg-white/10 transition-colors shrink-0"
               >
                 {theme === 'dark' ? <Sun1 size={18} /> : <Moon size={18} />}
               </motion.button>
@@ -200,30 +200,30 @@ export function RustHistoryPage({
             </div>
           </div>
 
-          {/* Mobile Page Navigation Strip */}
-          <div className="flex md:hidden items-center justify-between gap-1.5 mt-2">
+          {/* Mobile & Tablet Utility Strip (<lg) */}
+          <div className="flex lg:hidden items-center justify-between gap-1.5 mt-2">
             <button
               type="button"
               onClick={onOpenPresentation}
-              className="flex-1 py-2 px-2.5 rounded-xl liquid-surface text-xs font-semibold text-zinc-700 dark:text-zinc-200 flex items-center justify-center gap-1.5"
+              className="md:hidden flex-1 py-2 px-2.5 rounded-xl liquid-surface text-xs font-semibold text-zinc-700 dark:text-zinc-200 flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
-              <PresentionChart size={14} className="text-[#EA580C]" />
+              <PresentionChart size={14} className="text-[#EA580C] shrink-0" />
               <span>Slides</span>
             </button>
             <button
               type="button"
               onClick={() => setAudienceLevel(isBeginner ? 'advanced' : 'beginner')}
-              className="flex-1 py-2 px-2.5 rounded-xl bg-[#EA580C]/15 border border-[#EA580C]/35 text-xs font-semibold text-[#C2410C] dark:text-[#FB923C] flex items-center justify-center gap-1"
+              className="flex-1 py-2 px-2.5 rounded-xl bg-[#EA580C]/15 border border-[#EA580C]/35 text-xs font-semibold text-[#C2410C] dark:text-[#FB923C] flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
-              {isBeginner ? <LampCharge size={14} /> : <Cpu size={14} />}
-              <span>{isBeginner ? 'Modo Simples' : 'Modo Avançado'}</span>
+              {isBeginner ? <LampCharge size={14} className="shrink-0" /> : <Cpu size={14} className="shrink-0" />}
+              <span>{isBeginner ? 'Simples' : 'Avançado'}</span>
             </button>
             <button
               type="button"
               onClick={() => openGlossaryWithTerm('')}
-              className="flex-1 py-2 px-2.5 rounded-xl liquid-surface text-xs font-semibold text-zinc-700 dark:text-zinc-200 flex items-center justify-center gap-1"
+              className="flex-1 py-2 px-2.5 rounded-xl liquid-surface text-xs font-semibold text-zinc-700 dark:text-zinc-200 flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
-              <Book1 size={14} className="text-[#EA580C]" />
+              <Book1 size={14} className="text-[#EA580C] shrink-0" />
               <span>Glossário</span>
             </button>
           </div>
@@ -460,7 +460,7 @@ export function RustHistoryPage({
                                   className="text-emerald-500 shrink-0 mt-0.5"
                                 />
                                 <span className="text-xs sm:text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                                  {ch.milestoneHighlight}
+                                  <InlineCodeText text={ch.milestoneHighlight} />
                                 </span>
                               </div>
 

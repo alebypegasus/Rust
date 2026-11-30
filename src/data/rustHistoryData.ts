@@ -181,7 +181,7 @@ export const CODE_EVOLUTION_ERAS: CodeEvolutionEra[] = [
   {
     id: '2012',
     eraLabel: '2012 (Rust 0.4 pré-1.0)',
-    title: 'A Era Experimental com Coletor de Lixo (`@`) e `~`',
+    title: 'A Era Experimental com Coletor de Lixo (@) e ~',
     badge: 'Pré-1.0 · Com GC',
     code: `// Rust antigo (2012) — sintaxe descartada antes da 1.0!
 fn main() {
@@ -197,7 +197,7 @@ fn main() {
   {
     id: '2015',
     eraLabel: '2015 (Rust 1.0 Estável)',
-    title: 'Sem GC, Ownership Maduro e Tratamento com `try!`',
+    title: 'Sem GC, Ownership Maduro e Tratamento com try!',
     badge: '1.0 · Estável',
     code: `// Rust 1.0 (2015) — já sem GC, mas antes do operador '?'
 use std::fs::File;
@@ -217,7 +217,7 @@ fn ler_config() -> Result<String, std::io::Error> {
   {
     id: 'modern',
     eraLabel: 'Hoje (Edição 2021 / 2024)',
-    title: 'Limpo, Expressivo, NLL Inteligente e Operador `?`',
+    title: 'Limpo, Expressivo, NLL Inteligente e Operador ?',
     badge: 'Moderno · Zero-Cost',
     code: `// Rust moderno — enxuto, seguro e compilado via LLVM
 use std::fs;
@@ -239,18 +239,18 @@ export const RUST_ORIGINS_TRIVIA: RustOriginTrivia[] = [
     eyebrow: 'A Origem do Nome',
     title: 'Por que a linguagem se chama "Rust" (Ferrugem)?',
     beginnerText:
-      'Graydon Hoare gostava tanto da ideia de algo "robusto" (*robust*) e próximo do metal quanto dos fungos conhecidos em inglês como *rust fungi* — organismos surpreendentemente resistentes, distribuídos e que sobrevivem a quase tudo.',
+      'Graydon Hoare gostava tanto da ideia de algo robusto ("robust") e próximo do metal quanto dos fungos conhecidos em inglês como "rust fungi" — organismos surpreendentemente resistentes, distribuídos e que sobrevivem a quase tudo.',
     advancedText:
-      'Mais do que uma alusão a "perto do metal", o nome homenageia a família biológica *Pucciniales* (rust fungi): sistemas descentralizados, hiper-resilientes e evolutivamente adaptados à sobrevivência — metáfora perfeita para software tolerante a falhas.',
+      'Mais do que uma alusão a "perto do metal", o nome homenageia a família biológica Pucciniales ("rust fungi"): sistemas descentralizados, hiper-resilientes e evolutivamente adaptados à sobrevivência — metáfora perfeita para software tolerante a falhas.',
   },
   {
     id: 'quem-e-ferris',
     eyebrow: 'Cultura da Comunidade',
     title: 'Quem é Ferris, o caranguejo laranja?',
     beginnerText:
-      'Quem programa em Rust é chamado carinhosamente de *Rustacean* (trocadilho com crustáceo!). Em 2015, Karen Rustad Tölva desenhou o simpático caranguejo laranja **Ferris** (de *ferrous* = ferroso), que virou mascote mundial da comunidade.',
+      'Quem programa em Rust é chamado carinhosamente de "Rustacean" (trocadilho com crustáceo!). Em 2015, Karen Rustad Tölva desenhou o simpático caranguejo laranja Ferris (de "ferrous" = ferroso), que virou mascote mundial da comunidade.',
     advancedText:
-      'Criado originalmente como arte livre (CC0) para a comunidade em 2015, Ferris simboliza a cultura acolhedora de aprendizado do ecossistema — refletida também nas mensagens didáticas de erro do `rustc` que explicam *por que* algo falhou e sugerem a correção.',
+      'Criado originalmente como arte livre (CC0) para a comunidade em 2015, Ferris simboliza a cultura acolhedora de aprendizado do ecossistema — refletida também nas mensagens didáticas de erro do `rustc` que explicam por que algo falhou e sugerem a correção.',
   },
   {
     id: 'sistema-edicoes',
