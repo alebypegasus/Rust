@@ -60,6 +60,34 @@ test('codeComparisonData covers all 5 languages with valid highlightLines and ru
   }
 });
 
+import {
+  RUST_HISTORY_CHAPTERS,
+  RUST_HISTORY_HERO_STATS,
+  CODE_EVOLUTION_ERAS,
+  RUST_ORIGINS_TRIVIA,
+} from '../data/rustHistoryData';
+
+test('rustHistoryData provides 9 historical chapters, 3 code eras, trivia, and existing images', () => {
+  assert.equal(RUST_HISTORY_CHAPTERS.length, 9);
+  assert.equal(RUST_HISTORY_HERO_STATS.length, 4);
+  assert.equal(CODE_EVOLUTION_ERAS.length, 3);
+  assert.equal(RUST_ORIGINS_TRIVIA.length, 3);
+
+  const projectRoot = process.cwd();
+  assert.ok(
+    fs.existsSync(path.join(projectRoot, 'src/assets/images/rust_history_hero.jpg')),
+    'Missing rust_history_hero.jpg'
+  );
+  for (const ch of RUST_HISTORY_CHAPTERS) {
+    assert.ok(ch.beginnerStory.length > 40);
+    assert.ok(ch.advancedStory.length > 40);
+    if (ch.image) {
+      const localPath = path.join(projectRoot, ch.image.replace(/^\//, ''));
+      assert.ok(fs.existsSync(localPath), `Missing history chapter image: ${localPath}`);
+    }
+  }
+});
+
 test('speedComparisonData provides consistent profiles, p99 series, and honest decision rules', () => {
   assert.equal(LANGUAGE_PERF_PROFILES.length, 6);
   assert.equal(LANGUAGE_PERF_PROFILES[0].id, 'rust');

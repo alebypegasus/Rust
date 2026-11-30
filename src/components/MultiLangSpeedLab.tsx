@@ -23,7 +23,7 @@ import {
 } from '../data/speedComparisonData';
 import { useClassroom } from '../context/ClassroomContext';
 import { InlineCodeText } from './InlineCodeText';
-import { RUST_SPRING } from './MotionReveal';
+import { RUST_SPRING, SpotlightCard } from './MotionReveal';
 
 type SpeedTab = 'cpu-race' | 'ram' | 'p99-gc' | 'cold-desktop' | 'when-to-use';
 
@@ -179,19 +179,27 @@ export function MultiLangSpeedLab() {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
-              <button
+              <motion.button
                 key={tab.id}
                 type="button"
+                whileTap={{ scale: 0.96 }}
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors ${
+                className={`relative inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors ${
                   active
-                    ? 'bg-[#EA580C] text-white shadow-sm shadow-[#EA580C]/25'
+                    ? 'text-white'
                     : 'liquid-surface text-zinc-700 dark:text-zinc-300 hover:border-[#EA580C]/50'
                 }`}
               >
-                <Icon size={15} variant={active ? 'Bold' : 'Linear'} />
-                <span>{tab.label}</span>
-              </button>
+                {active && (
+                  <motion.span
+                    layoutId="speed-lab-active-tab"
+                    transition={RUST_SPRING}
+                    className="absolute inset-0 rounded-xl bg-[#EA580C] shadow-sm shadow-[#EA580C]/25"
+                  />
+                )}
+                <Icon size={15} variant={active ? 'Bold' : 'Linear'} className="relative z-10" />
+                <span className="relative z-10">{tab.label}</span>
+              </motion.button>
             );
           })}
         </div>
@@ -744,7 +752,8 @@ export function MultiLangSpeedLab() {
         </div>
 
         {/* Real-World Practical Impact Translator */}
-        <div className="rounded-3xl liquid-glass p-4 sm:p-6 space-y-4">
+        <SpotlightCard hoverLift={false} className="rounded-3xl liquid-glass p-4 sm:p-6">
+          <div className="space-y-4">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div>
               <h3 className="font-display font-bold text-base sm:text-lg text-zinc-950 dark:text-white">
@@ -807,7 +816,8 @@ export function MultiLangSpeedLab() {
               </div>
             </motion.div>
           </AnimatePresence>
-        </div>
+          </div>
+        </SpotlightCard>
       </div>
     </section>
   );

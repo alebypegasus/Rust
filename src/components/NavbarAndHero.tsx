@@ -1,6 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { RUST_SPRING, StaggerContainer, StaggerItem } from './MotionReveal';
+import {
+  RUST_SPRING,
+  StaggerContainer,
+  StaggerItem,
+  SpotlightCard,
+  ScrollParallax,
+} from './MotionReveal';
 import {
   Sun1,
   Moon,
@@ -86,9 +92,10 @@ const HERO_CODE_LINES = [
 
 interface NavbarAndHeroProps {
   onOpenPresentation?: () => void;
+  onOpenHistory?: () => void;
 }
 
-export function NavbarAndHero({ onOpenPresentation }: NavbarAndHeroProps) {
+export function NavbarAndHero({ onOpenPresentation, onOpenHistory }: NavbarAndHeroProps) {
   const {
     theme,
     toggleTheme,
@@ -280,15 +287,31 @@ export function NavbarAndHero({ onOpenPresentation }: NavbarAndHeroProps) {
               </button>
             </div>
 
-            <button
+            {onOpenHistory && (
+              <motion.button
+                type="button"
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.96 }}
+                onClick={onOpenHistory}
+                title="Abrir página completa da História do Rust (2006–Hoje)"
+                className="hidden lg:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl liquid-surface text-xs font-semibold text-zinc-800 dark:text-zinc-200 hover:border-[#EA580C]/50 whitespace-nowrap shrink-0"
+              >
+                <Book1 size={15} className="text-[#EA580C]" />
+                <span>História</span>
+              </motion.button>
+            )}
+
+            <motion.button
               type="button"
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.96 }}
               onClick={() => openGlossaryWithTerm('')}
               title="Abrir Glossário Interativo A–Z"
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl liquid-surface text-xs font-semibold text-zinc-800 dark:text-zinc-200 hover:border-[#EA580C]/50 whitespace-nowrap shrink-0"
             >
               <Book1 size={15} className="text-[#EA580C]" />
               <span>Glossário</span>
-            </button>
+            </motion.button>
 
             <motion.button
               type="button"
@@ -392,6 +415,20 @@ export function NavbarAndHero({ onOpenPresentation }: NavbarAndHeroProps) {
                   ))}
                 </nav>
                 <div className="mt-2 pt-2 border-t border-zinc-200 dark:border-zinc-800 space-y-2">
+                  {onOpenHistory && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        onOpenHistory();
+                      }}
+                      className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-xl liquid-surface text-zinc-900 dark:text-zinc-100 text-sm font-semibold"
+                    >
+                      <Book1 size={16} className="text-[#EA580C]" />
+                      <span>História do Rust (2006–Hoje)</span>
+                    </button>
+                  )}
+
                   {onOpenPresentation && (
                     <button
                       type="button"
@@ -491,6 +528,19 @@ export function NavbarAndHero({ onOpenPresentation }: NavbarAndHeroProps) {
                   <span>Glossário A–Z</span>
                 </motion.button>
 
+                {onOpenHistory && (
+                  <motion.button
+                    type="button"
+                    whileHover={{ scale: 1.03 }}
+                    whileTap={{ scale: 0.96 }}
+                    onClick={onOpenHistory}
+                    className="inline-flex items-center gap-2 px-4 py-3.5 rounded-xl liquid-surface text-zinc-800 dark:text-zinc-200 hover:border-[#EA580C]/50 font-semibold text-sm transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <Book1 size={18} className="text-[#EA580C]" />
+                    <span>História do Rust</span>
+                  </motion.button>
+                )}
+
                 {onOpenPresentation && (
                   <motion.button
                     type="button"
@@ -505,52 +555,46 @@ export function NavbarAndHero({ onOpenPresentation }: NavbarAndHeroProps) {
                 )}
               </div>
 
-              {/* Qualitative Engineering Pillars with Staggered Spring Reveal */}
-              <StaggerContainer className="mt-10 pt-8 border-t border-zinc-200/80 dark:border-zinc-800/90 grid grid-cols-1 sm:grid-cols-3 gap-5 xl:gap-6">
+              {/* Qualitative Engineering Pillars with Staggered Spring Reveal + GPU Spotlight */}
+              <StaggerContainer className="mt-10 pt-8 border-t border-zinc-200/80 dark:border-zinc-800/90 grid grid-cols-1 sm:grid-cols-3 gap-4 xl:gap-5">
                 <StaggerItem>
-                  <motion.div
-                    whileHover={{ y: -3 }}
-                    transition={RUST_SPRING}
-                    className="flex items-start gap-3 p-3 rounded-2xl hover:bg-zinc-900/[0.03] dark:hover:bg-white/[0.03] transition-colors"
-                  >
-                    <Flash size={20} className="text-[#EA580C] shrink-0 mt-0.5" variant="Bulk" />
-                    <div>
-                      <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Performance Nativa</h2>
-                      <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">
-                        Abstrações de custo zero compiladas diretamente para código de máquina via LLVM.
-                      </p>
+                  <SpotlightCard className="h-full p-3.5 rounded-2xl liquid-surface border border-zinc-200/70 dark:border-white/[0.08]">
+                    <div className="flex items-start gap-3">
+                      <Flash size={20} className="text-[#EA580C] shrink-0 mt-0.5" variant="Bulk" />
+                      <div>
+                        <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Performance Nativa</h2>
+                        <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">
+                          Abstrações de custo zero compiladas diretamente para código de máquina via LLVM.
+                        </p>
+                      </div>
                     </div>
-                  </motion.div>
+                  </SpotlightCard>
                 </StaggerItem>
                 <StaggerItem>
-                  <motion.div
-                    whileHover={{ y: -3 }}
-                    transition={RUST_SPRING}
-                    className="flex items-start gap-3 p-3 rounded-2xl hover:bg-zinc-900/[0.03] dark:hover:bg-white/[0.03] transition-colors"
-                  >
-                    <ShieldTick size={20} className="text-[#EA580C] shrink-0 mt-0.5" variant="Bulk" />
-                    <div>
-                      <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Segurança Estática</h2>
-                      <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">
-                        Ownership e Borrow Checker eliminam data races e ponteiros inválidos antes da execução.
-                      </p>
+                  <SpotlightCard className="h-full p-3.5 rounded-2xl liquid-surface border border-zinc-200/70 dark:border-white/[0.08]">
+                    <div className="flex items-start gap-3">
+                      <ShieldTick size={20} className="text-[#EA580C] shrink-0 mt-0.5" variant="Bulk" />
+                      <div>
+                        <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Segurança Estática</h2>
+                        <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">
+                          Ownership e Borrow Checker eliminam data races e ponteiros inválidos antes da execução.
+                        </p>
+                      </div>
                     </div>
-                  </motion.div>
+                  </SpotlightCard>
                 </StaggerItem>
                 <StaggerItem>
-                  <motion.div
-                    whileHover={{ y: -3 }}
-                    transition={RUST_SPRING}
-                    className="flex items-start gap-3 p-3 rounded-2xl hover:bg-zinc-900/[0.03] dark:hover:bg-white/[0.03] transition-colors"
-                  >
-                    <Cpu size={20} className="text-[#EA580C] shrink-0 mt-0.5" variant="Bulk" />
-                    <div>
-                      <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Controle Total</h2>
-                      <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">
-                        Sem Garbage Collector, com gerenciamento determinístico na Stack e na Heap.
-                      </p>
+                  <SpotlightCard className="h-full p-3.5 rounded-2xl liquid-surface border border-zinc-200/70 dark:border-white/[0.08]">
+                    <div className="flex items-start gap-3">
+                      <Cpu size={20} className="text-[#EA580C] shrink-0 mt-0.5" variant="Bulk" />
+                      <div>
+                        <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Controle Total</h2>
+                        <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">
+                          Sem Garbage Collector, com gerenciamento determinístico na Stack e na Heap.
+                        </p>
+                      </div>
                     </div>
-                  </motion.div>
+                  </SpotlightCard>
                 </StaggerItem>
               </StaggerContainer>
             </motion.div>
@@ -562,7 +606,8 @@ export function NavbarAndHero({ onOpenPresentation }: NavbarAndHeroProps) {
               transition={{ duration: 0.55, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
               className="lg:col-span-6 min-w-0 flex flex-col gap-4 justify-between"
             >
-              <div className="relative rounded-2xl overflow-hidden border border-zinc-200 dark:border-zinc-800 aspect-[16/9] bg-zinc-900">
+              <ScrollParallax offset={14}>
+                <div className="relative rounded-2xl overflow-hidden border border-zinc-200 dark:border-zinc-800 aspect-[16/9] bg-zinc-900 shadow-xl">
                 {!heroImgFailed ? (
                   <img
                     src="/src/assets/images/hero_rust_engineering_1794855604628.jpg"
@@ -588,6 +633,7 @@ export function NavbarAndHero({ onOpenPresentation }: NavbarAndHeroProps) {
                   </div>
                 </div>
               </div>
+              </ScrollParallax>
 
               {/* Animated Demonstrative Compiler Terminal */}
               <div className="liquid-glass rounded-2xl overflow-hidden min-w-0">

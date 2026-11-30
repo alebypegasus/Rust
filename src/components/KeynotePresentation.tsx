@@ -37,13 +37,14 @@ import { LiveEqualizer, RUST_SPRING } from './MotionReveal';
 
 interface KeynotePresentationProps {
   onCompletePresentation: () => void;
+  onOpenHistory?: () => void;
 }
 
 const SLIDE_VARIANTS = {
   enter: (direction: number) => ({
-    x: direction >= 0 ? 48 : -48,
+    x: direction >= 0 ? 56 : -56,
     opacity: 0,
-    scale: 0.988,
+    scale: 0.98,
   }),
   center: {
     x: 0,
@@ -51,13 +52,16 @@ const SLIDE_VARIANTS = {
     scale: 1,
   },
   exit: (direction: number) => ({
-    x: direction >= 0 ? -48 : 48,
+    x: direction >= 0 ? -56 : 56,
     opacity: 0,
-    scale: 0.988,
+    scale: 0.98,
   }),
 };
 
-export function KeynotePresentation({ onCompletePresentation }: KeynotePresentationProps) {
+export function KeynotePresentation({
+  onCompletePresentation,
+  onOpenHistory,
+}: KeynotePresentationProps) {
   const {
     theme,
     toggleTheme,
@@ -468,16 +472,35 @@ export function KeynotePresentation({ onCompletePresentation }: KeynotePresentat
                 </button>
               </div>
 
-              {/* Desktop / Tablet Glossary Button */}
-              <button
+              {/* Desktop / Tablet History & Glossary Buttons */}
+              {onOpenHistory && (
+                <motion.button
+                  type="button"
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.96 }}
+                  onClick={() => {
+                    narrator.stopNarration();
+                    onOpenHistory();
+                  }}
+                  title="Abrir página completa da História do Rust (2006–Hoje)"
+                  className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl liquid-surface text-xs font-semibold text-zinc-800 dark:text-zinc-200 hover:border-[#EA580C]/50 whitespace-nowrap"
+                >
+                  <MagicStar size={14} className="text-[#EA580C]" />
+                  <span>História</span>
+                </motion.button>
+              )}
+
+              <motion.button
                 type="button"
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.96 }}
                 onClick={() => openGlossaryWithTerm('')}
                 title="Abrir Glossário Interativo A–Z"
                 className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl liquid-surface text-xs font-semibold text-zinc-800 dark:text-zinc-200 hover:border-[#EA580C]/50 whitespace-nowrap"
               >
                 <Book1 size={14} className="text-[#EA580C]" />
                 <span>Glossário</span>
-              </button>
+              </motion.button>
 
               {narrator.status === 'autoplay_blocked' && (
                 <motion.button
@@ -618,6 +641,19 @@ export function KeynotePresentation({ onCompletePresentation }: KeynotePresentat
                             Avançado
                           </button>
                         </div>
+                        {onOpenHistory && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              narrator.stopNarration();
+                              onOpenHistory();
+                            }}
+                            className="lg:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-lg liquid-surface text-[10px] font-semibold text-zinc-700 dark:text-zinc-200"
+                          >
+                            <MagicStar size={11} className="text-[#EA580C]" />
+                            <span>História</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => openGlossaryWithTerm('')}

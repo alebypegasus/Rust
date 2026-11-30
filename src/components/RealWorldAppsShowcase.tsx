@@ -10,7 +10,7 @@ import {
 } from 'iconsax-react';
 import { REAL_WORLD_APP_CASES, type RealWorldAppCase } from '../data/realWorldAppsData';
 import { useClassroom } from '../context/ClassroomContext';
-import { RUST_SPRING, StaggerContainer, StaggerItem } from './MotionReveal';
+import { RUST_SPRING, StaggerContainer, StaggerItem, SpotlightCard } from './MotionReveal';
 
 export function RealWorldAppsShowcase() {
   const { audienceLevel, setAudienceLevel, openGlossaryWithTerm } = useClassroom();
@@ -88,11 +88,8 @@ export function RealWorldAppsShowcase() {
             const imgFailed = Boolean(failedImages[item.id]);
             return (
               <StaggerItem key={item.id}>
-                <motion.article
-                  whileHover={{ y: -4 }}
-                  transition={RUST_SPRING}
-                  className="h-full flex flex-col rounded-2xl overflow-hidden liquid-glass border border-zinc-200/80 dark:border-white/10 hover:border-[#EA580C]/45 transition-colors"
-                >
+                <SpotlightCard className="h-full rounded-2xl liquid-glass border border-zinc-200/80 dark:border-white/10 hover:border-[#EA580C]/45 transition-colors">
+                  <article className="h-full flex flex-col">
                   {/* 16:9 Editorial Image */}
                   <div className="relative aspect-[16/9] bg-zinc-950 overflow-hidden">
                     {!imgFailed ? (
@@ -186,7 +183,8 @@ export function RealWorldAppsShowcase() {
                       </button>
                     </div>
                   </div>
-                </motion.article>
+                  </article>
+                </SpotlightCard>
               </StaggerItem>
             );
           })}

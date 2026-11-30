@@ -19,7 +19,7 @@ import {
 } from '../data/codeComparisonData';
 import { useClassroom } from '../context/ClassroomContext';
 import { InlineCodeText } from './InlineCodeText';
-import { RUST_SPRING } from './MotionReveal';
+import { RUST_SPRING, SpotlightCard } from './MotionReveal';
 
 function CodePanel({
   title,
@@ -52,13 +52,16 @@ function CodePanel({
       : Warning2;
 
   return (
-    <div
-      className={`rounded-2xl overflow-hidden border flex flex-col justify-between transition-colors ${
+    <SpotlightCard
+      hoverLift={false}
+      glowColor={isRust ? 'rgba(234, 88, 12, 0.16)' : 'rgba(161, 161, 170, 0.10)'}
+      className={`rounded-2xl border transition-colors ${
         isRust
           ? 'border-[#EA580C]/55 bg-white dark:bg-[#12141A] shadow-lg shadow-[#EA580C]/8'
           : 'border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-[#12141A]'
       }`}
     >
+      <div className="flex flex-col justify-between h-full">
       <div>
         {/* Panel Top Header */}
         <div
@@ -171,7 +174,8 @@ function CodePanel({
           <InlineCodeText text={isBeginner ? variant.beginnerNote : variant.advancedNote} />
         </p>
       </div>
-    </div>
+      </div>
+    </SpotlightCard>
   );
 }
 
@@ -247,18 +251,28 @@ export function LanguageCodeComparison() {
                 {CODE_COMPARISON_SCENARIOS.map((sc, idx) => {
                   const active = idx === scenarioIdx;
                   return (
-                    <button
+                    <motion.button
                       key={sc.id}
                       type="button"
+                      whileTap={{ scale: 0.96 }}
                       onClick={() => setScenarioIdx(idx)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
+                      className={`relative px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                         active
-                          ? 'bg-[#EA580C] text-white shadow-sm shadow-[#EA580C]/25'
+                          ? 'text-white'
                           : 'liquid-surface text-zinc-700 dark:text-zinc-300 hover:border-[#EA580C]/50'
                       }`}
                     >
-                      {idx + 1}. {sc.shortLabel}
-                    </button>
+                      {active && (
+                        <motion.span
+                          layoutId="code-diff-scenario-pill"
+                          transition={RUST_SPRING}
+                          className="absolute inset-0 rounded-xl bg-[#EA580C] shadow-sm shadow-[#EA580C]/25"
+                        />
+                      )}
+                      <span className="relative z-10">
+                        {idx + 1}. {sc.shortLabel}
+                      </span>
+                    </motion.button>
                   );
                 })}
               </div>
@@ -273,18 +287,26 @@ export function LanguageCodeComparison() {
                 {COMPARED_LANGUAGES.map((lang) => {
                   const active = lang.id === comparedLang;
                   return (
-                    <button
+                    <motion.button
                       key={lang.id}
                       type="button"
+                      whileTap={{ scale: 0.96 }}
                       onClick={() => setComparedLang(lang.id)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
+                      className={`relative px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                         active
-                          ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                          ? 'text-white dark:text-zinc-950'
                           : 'liquid-surface text-zinc-700 dark:text-zinc-300 hover:border-[#EA580C]/50'
                       }`}
                     >
-                      {lang.label}
-                    </button>
+                      {active && (
+                        <motion.span
+                          layoutId="code-diff-lang-pill"
+                          transition={RUST_SPRING}
+                          className="absolute inset-0 rounded-xl bg-zinc-900 dark:bg-zinc-100"
+                        />
+                      )}
+                      <span className="relative z-10">{lang.label}</span>
+                    </motion.button>
                   );
                 })}
               </div>
